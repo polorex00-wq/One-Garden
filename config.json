@@ -12,10 +12,10 @@
     "slogan": "DABOM Real Estate",
     "callMobile": true,
     "logo": "",
-    "photo": ""
+    "photo": "ChatGPT Image 2026년 9월 7일 오후 05_42_43.png"
   },
-  "area": "사직",
-  "color": "#1764e8",
+  "area": "온천.사직",
+  "color": "#5b3a29",
   "regions": [
     {
       "code": "26260",
@@ -24,17 +24,11 @@
   ],
   "groups": [
     {
-      "name": "사직",
+      "name": "온천·사직",
       "code": "26260",
       "dongs": [
+        "온천동",
         "사직동"
-      ]
-    },
-    {
-      "name": "온천",
-      "code": "26260",
-      "dongs": [
-        "온천동"
       ]
     }
   ]
