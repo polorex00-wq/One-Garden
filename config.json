@@ -1,21 +1,41 @@
 {
   "office": {
-    "name": "",
-    "ceo": "",
+    "name": "다봄공인중개사사무소",
+    "ceo": "한정원",
     "position": "대표 공인중개사",
-    "phone": "",
-    "mobile": "",
-    "regNo": "",
+    "phone": "0517108834",
+    "mobile": "01079028369",
+    "regNo": "26260202500041",
     "bizNo": "",
-    "address": "",
-    "kakao": "",
-    "slogan": "",
+    "address": "부산광역시 동래구 여고북로 177, 1층/2층(온천동)",
+    "kakao": "http://pf.kakao.com/_xexiePX",
+    "slogan": "DABOM Real Estate",
     "callMobile": true,
     "logo": "",
     "photo": ""
   },
-  "area": "",
-  "color": "#1f5fd1",
-  "regions": [],
-  "groups": []
+  "area": "사직",
+  "color": "#1764e8",
+  "regions": [
+    {
+      "code": "26260",
+      "name": "부산 동래구"
+    }
+  ],
+  "groups": [
+    {
+      "name": "사직",
+      "code": "26260",
+      "dongs": [
+        "사직동"
+      ]
+    },
+    {
+      "name": "온천",
+      "code": "26260",
+      "dongs": [
+        "온천동"
+      ]
+    }
+  ]
 }
