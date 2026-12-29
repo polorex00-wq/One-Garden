@@ -2,32 +2,34 @@
 <!-- 네이버 블로그 옆 칸에 들어가는 그림(가로 170). 두 배 크기로 그려요. 내용은 build.mjs 가 채워요. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;800&family=Gowun+Batang:wght@700&display=block">
 <style>
+:root{--bg:#1A7A40;--top:#F0E6CC;--tit:#fff;--price:#1A7A40;--go:#F0F5E8;--gotx:#0F4726;--line:#C9A56F}
 *{box-sizing:border-box;margin:0}
 html,body{background:#fff;overflow:hidden}
-#b{width:340px;height:616px;border:3px solid #C9A56F;border-radius:28px;overflow:hidden;font-family:"Gothic A1","Noto Sans CJK KR",sans-serif;font-weight:500;color:#222;position:relative;background:#fff}
-h1{background:#1A7A40;color:#fff;text-align:center;font:700 34px/1.25 "Gowun Batang","Noto Serif CJK KR",serif;height:116px;padding-top:17px}
-h1 small{display:block;font-size:27px;color:#F0E6CC}
+#b{width:340px;height:616px;border:3px solid var(--line);border-radius:28px;overflow:hidden;font-family:"Gothic A1","Noto Sans CJK KR",sans-serif;font-weight:500;color:#222;position:relative;background:#fff}
+h1{background:var(--bg);color:var(--tit);text-align:center;font:700 34px/1.25 "Gowun Batang","Noto Serif CJK KR",serif;height:116px;padding-top:17px}
+h1 small{display:block;font-size:27px;color:var(--top)}
 .r{height:92px;padding:11px 20px 0;border-top:2px solid #E6EBDC}
 .r:first-of-type{border-top:0}
 .r b{display:block;font-size:25px;line-height:34px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .r p{display:flex;justify-content:space-between;align-items:baseline;white-space:nowrap;font-size:21px;line-height:36px;color:#5c645e}
-.r strong{font-size:27px;font-weight:800;color:#1A7A40}
+.r strong{font-size:27px;font-weight:800;color:var(--price)}
 .r strong.hot{color:#C8321F}
 .k{display:flex;align-items:center;height:37px;padding:0 16px 0 12px;font-size:22px;white-space:nowrap;border-top:2px solid #EEF2E6}
 .k:first-of-type{border-top:0}
 .k em{font-style:normal;font-weight:800;font-size:18px;line-height:29px;flex:0 0 28px;height:28px;border-radius:50%;text-align:center;margin-right:8px;color:#4d5a51}
 .k em.t1{background:#e0b23c;color:#fff}.k em.t2{background:#a9b0ac;color:#fff}.k em.t3{background:#bd8556;color:#fff}
 .k b{flex:1;min-width:0;overflow:hidden;font-weight:500;color:#222;-webkit-mask:linear-gradient(90deg,#000 88%,transparent)}
-.k strong{font-weight:800;color:#1A7A40;margin-left:6px}
-.go{position:absolute;left:18px;right:18px;top:496px;height:56px;border-radius:28px;background:#F0F5E8;color:#0F4726;font-weight:800;font-size:25px;line-height:58px;text-align:center}
+.k strong{font-weight:800;color:var(--price);margin-left:6px}
+.go{position:absolute;left:18px;right:18px;top:496px;height:56px;border-radius:28px;background:var(--go);color:var(--gotx);font-weight:800;font-size:25px;line-height:58px;text-align:center}
 .r p i{font-style:normal;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-right:8px}
 #h{width:340px;height:62px;font:700 32px/44px "Gowun Batang","Noto Serif CJK KR",serif;color:#0F4726;padding-left:4px;border-bottom:4px solid #C9A56F;margin-bottom:18px}
 .n{position:absolute;left:0;right:0;top:563px;text-align:center;font-size:19px;color:#6b716c}
 </style>
 <div id="h" hidden></div><div id="b"></div>
 <script>
-const D=/*DATA*/null; // {heading?, top, title, rows:[{name, sub, price, hot}], foot, go?, rank?}
+const D=/*DATA*/null; // {heading?, top, title, rows:[{name, sub, price, hot}], foot, go?, rank?, color?}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+for(const[k,v]of Object.entries(D.color||{}))document.documentElement.style.setProperty('--'+k,v);
 const h=document.getElementById('h');
 if(D.heading){h.textContent=D.heading;h.hidden=false}
 document.getElementById('b').innerHTML=`<h1><small>${esc(D.top)}</small>${esc(D.title)}</h1>`+
