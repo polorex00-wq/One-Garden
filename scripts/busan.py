@@ -148,6 +148,8 @@ def main():
         if failed == total:
             continue
         out = {"updated": f"{now:%Y-%m-%d %H:%M}", "complete": failed == 0, "rows": rows}
+        top = sorted((r + [GU[g]] for g, rs in rows.items() for r in rs), key=lambda r: r[5], reverse=True)[:5]
+        print("  금액 높은 거래(확인용):", top)
         path.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf-8")
     for p in problems[::11]:
         print("실패:", p)
