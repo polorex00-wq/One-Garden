@@ -82,10 +82,7 @@ for (const [type, file] of [['market', 'og.png'], ['news', 'og-news.png'], ['car
   unlinkSync(tmp);
 }
 // 네이버 블로그 옆 칸 그림. 만들지 못하면 지금 올라가 있는 그림을 그대로 써요
-const won = p => { const e = Math.floor(p / 1e4), m = p % 1e4; return e ? `${e}억${m ? ' ' + m.toLocaleString('ko-KR') : ''}` : `${m.toLocaleString('ko-KR')}만`; };
 const md = iso => `${+iso.slice(5, 7)}.${+iso.slice(8, 10)}`;
-// 같은 단지·같은 면적은 가장 최근 것만, 모두 4건
-const pick = (rows, key) => { const seen = new Set(); return rows.filter(r => !seen.has(key(r)) && seen.add(key(r))).slice(0, 4); };
 async function blogBox(file, make, height = 616) {
   const png = new URL(file, OUT), tmp = new URL(`.box-${file}.html`, ROOT);
   try {
@@ -104,12 +101,14 @@ async function blogBox(file, make, height = 616) {
   }
   if (existsSync(tmp)) unlinkSync(tmp);
 }
-// 왼쪽: config.json 에 적은 동네의 실거래가 (해제된 거래는 빼요)
+// 왼쪽: config.json 에 적은 동네에서 최근 한 달 동안 금액이 높은 순서로 10건 (단지마다 가장 비싼 것 하나, 해제된 거래는 빼요)
+const eok = p => p >= 1e4 ? `${+(p / 1e4).toFixed(2)}억` : `${p.toLocaleString('ko-KR')}만`;
 await blogBox('blog-price.png', () => {
-  const d = JSON.parse(read('data/data.json')), day0 = Date.parse(`${d.base}T00:00:00Z`);
-  const rows = pick(d.D.filter(r => !(r[7] & 2)), r => `${r[0]}|${r[1]}|${Math.round(r[2])}`).map(([, ap, area, , price, day, , , prev]) => ({
-    name: d.apts[ap], sub: `${md(new Date(day0 + day * 864e5).toISOString())} · ${Math.round(area)}㎡`, price: won(price), hot: prev && price > prev }));
-  return { top: `${names} 아파트`, title: '최근 실거래가', rows, foot: `${md(new Date(Date.parse(d.updated) + 9 * 3600e3).toISOString())} 갱신 · 국토교통부` };
+  const d = JSON.parse(read('data/data.json')), day0 = Date.parse(`${d.base}T00:00:00Z`) / 864e5, seen = new Set();
+  const end = Math.floor((Date.parse(d.updated) + 9 * 3600e3) / 864e5), from = end - 29, iso = n => new Date(n * 864e5).toISOString();
+  const rows = d.D.filter(r => !(r[7] & 2) && day0 + r[5] >= from).sort((a, b) => b[4] - a[4] || b[5] - a[5])
+    .filter(r => { const k = `${r[0]}|${r[1]}`; return !seen.has(k) && seen.add(k); }).slice(0, 10);
+  return { top: `${names} 최근 한 달`, title: '실거래가 TOP 10', rank: true, rows: rows.map(r => ({ name: d.apts[r[1]], price: eok(r[4]) })), foot: `${md(iso(from))}~${md(iso(end))} 계약 · 국토교통부` };
 });
 // 오른쪽: 부산 전체 (scripts/busan.py 가 .busan/ 에 받아 둔 자료)
 // 아직 자료가 없는 종류(활용신청 전)는 페이지와 메뉴에서 빼요
@@ -127,7 +126,6 @@ if (has('trade')) {
   }
 }
 // 부산 전체에서 최근 며칠 동안 계약된 거래를 금액이 높은 순서로 10건 (단지마다 가장 비싼 것 하나)
-const eok = p => p >= 1e4 ? `${+(p / 1e4).toFixed(2)}억` : `${p.toLocaleString('ko-KR')}만`;
 // 오른쪽 칸 색: 짙은 남색 (아파트 이름은 검정, 금액은 남색)
 const NAVY = { bg: '#1D2F5C', top: '#FFD666', tit: '#fff', price: '#1D3F8F', go: '#FFD666', gotx: '#1D2F5C', line: '#1D2F5C' };
 const busan = (kind, days, head, keep = () => true) => () => {
