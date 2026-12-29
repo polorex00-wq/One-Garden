@@ -13,7 +13,7 @@ const GU = { 26110: '중구', 26140: '서구', 26170: '동구', 26200: '영도�
 const HOST = { 중구: 'bsjunggu', 서구: 'bsseogu', 동구: 'bsdonggu', 영도구: 'yeongdo', 부산진구: 'busanjin', 동래구: 'dongnae', 남구: 'bsnamgu', 북구: 'bsbukgu', 해운대구: 'haeundae', 사하구: 'saha', 금정구: 'geumjeong', 강서구: 'bsgangseo', 연제구: 'yeonje', 수영구: 'suyeong', 사상구: 'sasang', 기장군: 'gijang' };
 const WORDS = ['재개발', '재건축', '가로주택', '정비구역', '재정비촉진', '주거환경', '정비사업'];
 const REL = /재개발|재건축|정비구역|정비예정구역|가로주택|주거환경개선|주거환경정비|재정비촉진|소규모주택|노후계획도시|분양받을 권리|권리산정/;
-const SKIP = /입찰|용역|공시송달|채용|합격|견적|요트경기장|셔틀|북항|항만|감리|기간제|재결|발굴|매장유산|CCTV|행정예고|하수도/;
+const SKIP = /입찰|용역|공시송달|채용|합격|견적|요트경기장|셔틀|북항|항만|감리|기간제|재결|발굴|매장유산|CCTV|행정예고|하수도|안전점검|개찰/;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let calls = 0, fails = 0;
 const T0 = Date.now(), LIMIT = +(process.env.LIMIT_MIN || 10) * 60e3; // 10분이 넘으면 거기까지만 저장하고, 못 끝낸 곳은 다음 날 이어서 받아요
@@ -86,7 +86,7 @@ async function guBoard(gu, word) {
       if (!d || !t || !REL.test(t)) continue;
       const m = no && no.match(/(\d{4})-(\d+)/), y = /고시/.test(no || '') ? '고시' : /공고/.test(no || '') ? '공고' : /공고|공람|열람|공개|안내/.test(t) ? '공고' : '고시';
       const who = '부산광역시 ' + gu;
-      put({ k: m ? `${who}|${y}|${m[1]}-${+m[2]}` : `${HOST[gu]}${id}`, d, y, n: m ? `${who} ${y} 제${m[1]}-${+m[2]}호` : '', t: t.replace(/\s*\.\.\.$/, '…'), o: `${who} ${i > 0 && c[i - 1] !== t ? c[i - 1] : ''}`.trim(), g: [gu], m: id, h: HOST[gu] });
+      put({ k: m ? `${who}|${y}|${m[1]}-${+m[2]}` : `${HOST[gu]}${id}`, d, y, n: m ? `${who} ${y} 제${m[1]}-${+m[2]}호` : '', t: t.replace(/\s*\.\.\.$/, '…').replace(/\s건의$/, ''), o: `${who} ${i > 0 && c[i - 1] !== t ? c[i - 1] : ''}`.trim(), g: [gu], m: id, h: HOST[gu] });
     }
     if (rs.length < 100) return true;
   }

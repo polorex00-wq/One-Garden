@@ -67,16 +67,16 @@ for (const [file, p] of Object.entries(PAGES)) {
 if (PAGES['gosi.html']) {
   const d = JSON.parse(read('data/gosi.json')), near = {}, base = z => z.replace(/동?[\dA-Z-]+$/, '');
   const GU = BUSAN.regions.map(r => short(r.name));
-  for (const x of d.items) { x.z = zoneOf(x.t); x.s = stepOf(x.t); x.g = x.g || []; if (x.z && x.g.length === 1) for (const k of [x.z, base(x.z)]) { near[k] ||= {}; near[k][x.g[0]] = (near[k][x.g[0]] || 0) + 1; } }
+  for (const x of d.items) { x.t = x.t.replace(/&#8231;/g, '·'); x.z = zoneOf(x.t); x.s = stepOf(x.t); x.g = x.g || []; if (x.z && x.g.length === 1) for (const k of [x.z, base(x.z)]) { near[k] ||= {}; near[k][x.g[0]] = (near[k][x.g[0]] || 0) + 1; } }
   near['복산'] = { 동래구: 1 };
   const best = k => near[k] && Object.entries(near[k]).sort((a, b) => b[1] - a[1])[0][0];
   for (const x of d.items) {
     if (!x.g.length) { const g = best(x.z) || best(base(x.z)) || GU.find(g => g.length > 2 && x.t.includes(g)); if (g) x.g = [g]; }
-    if (x.g.length > 1) { const g = best(x.z); if (g) x.g = [g]; }
+    if (x.z && x.g.length) { const g = best(x.z); if (g) x.g = [g]; }
     delete x.k;
   }
   console.log('고시공고', d.items.length, '건, 구역 있음', d.items.filter(x => x.z).length, ', 구 모름', d.items.filter(x => !x.g.length).length);
-  writeFileSync(new URL('gosi.json', OUT), JSON.stringify({ day: d.day, items: d.items }));
+  writeFileSync(new URL('gosi.json', OUT), JSON.stringify({ day: d.day, miss: d.done ? GU.filter(g => !d.done[g]) : [], items: d.items }));
 }
 // 그림·자료 복사
 for (const f of readdirSync(ROOT)) if (/\.(png|jpe?g|webp|gif|svg|ico)$/i.test(f)) copy(f);
