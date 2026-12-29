@@ -85,6 +85,8 @@ def records(start, end):
 
 def main():
     data = {k: load(f".busan/{k}.json") for k in ("trade", "rent", "silv")}
+    state = ", ".join(f"{k}={'없음' if not d else str(sum(map(len, d['rows'].values()))) + '건 ' + d.get('updated', '')}" for k, d in data.items())
+    print(f"::notice::요약 입력 자료: {state}")
     if not data["trade"]:
         print("매매 자료가 없어서 요약을 건너뜁니다")
         return
@@ -128,4 +130,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as e:  # 실행 기록에서 원인을 볼 수 있게 남긴다
+        import traceback
+        where = traceback.extract_tb(e.__traceback__)[-1]
+        print(f"::error::요약표 실패: {type(e).__name__} {e} ({where.lineno}번째 줄)")
+        raise
