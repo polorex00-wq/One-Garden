@@ -243,7 +243,7 @@ fetch('data.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   // 띠에 신고가 한 줄씩 돌리기
   const lines=hot30.sort((a,b)=>b.day-a.day).slice(0,8).map(x=>`<em>신고가</em> ${esc(x.apt)} ${Math.round(x.area)}㎡ ${won(x.price)} <em>▲${won(x.price-x.prev)}</em>`);
   const roll=$('roll');let k=0;
-  const show=()=>{if(!lines.length)return;const n=document.createElement('div');n.className='in';n.innerHTML=lines[k++%lines.length];const o=roll.firstElementChild;roll.appendChild(n);requestAnimationFrame(()=>requestAnimationFrame(()=>{n.className='';if(o){o.className='out';setTimeout(()=>o.remove(),600)}}))};
+  const show=()=>{if(!lines.length||document.hidden&&k)return;const n=document.createElement('div');n.className='in';n.innerHTML=lines[k++%lines.length];const old=[...roll.children];roll.appendChild(n);requestAnimationFrame(()=>requestAnimationFrame(()=>{if(n.className==='in')n.className=''}));old.forEach(o=>{o.className='out';setTimeout(()=>o.remove(),600)})};
   show();if(lines.length>1&&!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(show,3200);
 }).catch(()=>{$('deals').innerHTML='<div class="empty">시세를 불러오지 못했어요</div>';$('roll').firstElementChild.textContent='시세는 실거래가 페이지에서 볼 수 있어요'});
 
