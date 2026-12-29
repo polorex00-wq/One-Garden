@@ -32,6 +32,15 @@ const CACHE = ALL && KIND !== 'trade' ? new URL(`.busan-full/cache-${RENT ? 'ren
 const REUSE = process.env.REUSE === '1';
 mkdirSync(DATA, { recursive: true });
 mkdirSync(CACHE, { recursive: true });
+// 디자인만 고쳐 올린 날에는, 오늘 이미 받은 자료를 다시 받지 않아요. 자료 모양을 바꾸면 DATA_V 를 올려 주세요
+const DATA_V = 1;
+if (process.env.GITHUB_EVENT_NAME === 'push') {
+  try {
+    const d = JSON.parse(readFileSync(new URL('data.json', DATA), 'utf8')), day = t => Math.floor((t + 9 * 3600e3) / 864e5);
+    const areas = JSON.stringify(cfg.groups.map(g => g.name)) === JSON.stringify(d.groups);
+    if (areas && (d.v || 1) === DATA_V && day(Date.parse(d.updated)) === day(Date.now())) { console.log('오늘 자료를 이미 받아서 건너뛰어요:', d.updated); process.exit(0); }
+  } catch {}
+}
 const pad = n => String(n).padStart(2, '0');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -268,7 +277,7 @@ const F = KIND === 'wolse' ? [] : [flow(all), ...cfg.groups.map((_, g) => flow(a
 const bd = new Date(base * 864e5);
 const out = {
   base: `${bd.getUTCFullYear()}-${pad(bd.getUTCMonth() + 1)}-${pad(bd.getUTCDate())}`, updated: new Date().toISOString(),
-  groups: cfg.groups.map(g => g.name), pts: pts.map(p => p.slice(0, 4)), apts, D, S, F, C, R, K, hf: H_FILES,
+  groups: cfg.groups.map(g => g.name), pts: pts.map(p => p.slice(0, 4)), apts, D, S, F, C, R, K, v: DATA_V, hf: H_FILES,
 };
 writeFileSync(new URL('data.json', DATA), JSON.stringify(out));
 const HDIR = new URL('h/', DATA);
