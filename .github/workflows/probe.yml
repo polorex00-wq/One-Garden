@@ -1,0 +1,22 @@
+name: 공급면적 모으기 시험
+on:
+  push:
+    branches: [ledger-test]
+permissions:
+  contents: write
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: GITHUB_EVENT_NAME=test node scripts/supply.mjs
+        env:
+          SERVICE_KEY: ${{ secrets.SERVICE_KEY }}
+          SUPPLY_MIN: 12
+      - run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git checkout --orphan out; git rm -rqf --cached .; git add -f data/supply.json; git commit -qm data; git push -f origin out:ledger-data
