@@ -9,4 +9,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - run: node scripts/gosi.mjs
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B news-data; git add data/gosi.json; git commit -m "고시공고 시험 자료"; git push -f origin news-data
       - run: node scripts/probe.mjs
