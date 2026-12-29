@@ -108,6 +108,7 @@ async function get(j) {
 let next = 0;
 await Promise.all(Array.from({ length: ALL ? 4 : 1 }, async () => { while (next < jobs.length) await get(jobs[next++]); }));
 if (ALL && !fresh) { console.log('::error::부산 전체 자료를 새로 받지 못했어요. 지난번 자료를 그대로 써요.'); process.exit(1); }
+if (ALL && jobs.filter(j => !j.items).length > 10) { console.log(`::error::빠진 달이 ${jobs.filter(j => !j.items).length}개라서 새 자료를 쓰지 않아요.`); process.exit(1); }
 if (ALL && jobs.some(j => !j.items)) console.log(`::warning::빠진 달 ${jobs.filter(j => !j.items).length}개`);
 for (const { lawd, ym, items = [] } of jobs) {
   for (const x of items) {
