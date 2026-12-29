@@ -88,6 +88,10 @@ jobs:
       - name: 지역 부동산 뉴스 받아오기 (구글 뉴스)
         run: node scripts/news.mjs
         continue-on-error: true
+      - name: 재개발·재건축 고시공고 모으기 (부산시·토지이음·구청)
+        run: node scripts/gosi.mjs
+        continue-on-error: true
+        timeout-minutes: 15
       - name: 블로그용 부산 구별 요약표 만들기 (data/summary)
         run: python3 scripts/summary.py
         continue-on-error: true

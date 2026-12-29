@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>부산 재개발·재건축 고시공고</title>
+<!--META-->
+<meta name="theme-color" content="#222">
+<link rel="icon" href="data:,">
+<script src="assets/theme.js"></script>
+<script>window.CFG=/*CFG*/null</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:light dark;--pink:#1f5fd1;--on:#fff;--up:light-dark(#d81b47,#ff6b8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+header{background:linear-gradient(160deg,var(--hd1),var(--pink) 55%,var(--hd3));color:var(--on);padding:22px 0 26px}
+.top{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{height:76px;aspect-ratio:3/2;border-radius:14px;background:#fff;display:grid;place-items:center;font-size:12px;overflow:hidden;flex:none;padding:6px 8px;box-shadow:0 2px 10px rgba(0,0,0,.16)}
+.logo img{width:100%;height:100%;object-fit:contain}
+.oname{font-size:14px;font-weight:600;opacity:.95}
+.blank{border:1px dashed currentColor;border-radius:6px;padding:0 6px;opacity:.75;font-weight:500}
+.share{background:color-mix(in srgb,var(--on) 14%,transparent);border:0;border-radius:999px;padding:8px 14px;color:var(--on);cursor:pointer;min-height:40px;font-size:14px;font-weight:600}
+h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:14px 0 16px;letter-spacing:-.02em}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--statbg);border-radius:14px;padding:10px 12px}
+.stat small{display:block;font-size:13px;opacity:.9}
+.stat b{font-size:24px;letter-spacing:-.02em}.stat b span{font-size:14px;font-weight:600;margin-left:2px}
+.src{font-size:13px;opacity:.85;margin:12px 0}
+.call{display:inline-flex;align-items:center;gap:8px;background:var(--on);color:var(--pink2);border-radius:999px;padding:10px 18px;font-weight:700;text-decoration:none;min-height:44px}
+main{padding:28px 16px 40px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;cursor:pointer;min-height:40px;font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:var(--on)}
+input{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:16px;min-height:44px;width:100%;margin-bottom:6px}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.day{font-size:14px;font-weight:700;color:var(--mute);margin:18px 2px 8px}
+.nitem{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px;text-decoration:none;color:inherit}
+.nitem:hover{border-color:var(--pink)}
+.nitem b{display:block;font-size:17px;line-height:1.4;font-weight:700;word-break:keep-all}
+.nitem p{margin:6px 0 0;font-size:14px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nitem small{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:13px;color:var(--mute)}
+.ntag{background:var(--soft);color:var(--pink2);border-radius:999px;padding:1px 8px;font-weight:700}
+.more{display:block;width:100%;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px;font-weight:700;cursor:pointer;min-height:48px;margin-top:8px;color:var(--pink2)}
+.zbox{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.zbox>p{margin:0 0 8px;font-size:14px;color:var(--mute);font-weight:600}
+.zones{display:flex;gap:6px;flex-wrap:wrap}
+.zone{border:1px solid var(--line);background:none;border-radius:10px;padding:6px 10px;min-height:38px;font-size:14px;font-weight:600;cursor:pointer}
+.zone i{font-style:normal;color:var(--mute);font-weight:500;margin-left:4px}
+.zone[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:var(--on)}.zone[aria-pressed=true] i{color:inherit}
+.back{border:0;background:none;padding:6px 2px;font-weight:700;color:var(--pink2);cursor:pointer;min-height:40px}
+h2{font-size:21px;margin:14px 2px 4px;letter-spacing:-.02em}
+.hint{margin:0 2px 10px;font-size:14px;color:var(--mute)}
+.nitem{cursor:default}
+.kind{border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700;background:var(--pink);color:var(--on)}.kind.n{background:none;box-shadow:inset 0 0 0 1px var(--pink);color:var(--pink2)}
+.step{background:var(--soft);color:var(--pink2);border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700}
+.new{color:var(--up);font-weight:800}
+.nitem b{margin-top:8px}.meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.go{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font-weight:700;font-size:14px;text-decoration:none;color:var(--pink2)}
+.ztag{border:0;cursor:pointer;min-height:32px;font-size:13px}
+.empty{text-align:center;color:var(--mute);padding:40px 0}
+.link2{display:inline-flex;align-items:center;margin-left:6px;background:var(--statbg);color:var(--on);border-radius:999px;padding:10px 16px;font-weight:700;text-decoration:none;min-height:44px}
+footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:13px;color:var(--mute)}
+footer p{margin:0 0 6px}
+.office{margin-top:14px;color:var(--ink);line-height:1.8}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+@media(max-width:560px){.stat b{font-size:20px}.link2{margin:8px 0 0}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand"><div class="logo" id="logo">로고</div><div class="oname" id="oname"></div></div>
+      <button class="share" id="shareTop" type="button">공유</button>
+    </div>
+    <h1 id="h1"></h1>
+    <div class="stats" id="stats"></div>
+    <p class="src" id="src">부산시·구청 공식 고시와 공고 · 매일 새벽 갱신</p>
+    <a class="call" id="call" href="#">상담 <span id="callNo"></span></a><a class="link2" href="busan/">부산 실거래가</a><a class="link2" href="busan/silv.html">분양권·입주권</a>
+  </div>
+</header>
+<main class="wrap" style="padding-top:28px;padding-bottom:40px">
+  <div class="chips" id="gus"></div>
+  <div class="zbox" id="zbox" hidden><p>구역을 누르면 그 구역 공고만 모아 보여요</p><div class="zones" id="zones"></div></div>
+  <input id="q" type="search" placeholder="구역·내용 검색 (예: 사직4, 관리처분)" aria-label="고시공고 검색">
+  <div id="head"></div>
+  <div id="list"><p class="empty">불러오는 중…</p></div>
+</main>
+<footer>
+  <div class="wrap">
+    <p id="asof"></p>
+    <p>· 출처: 국토교통부 토지이음, 부산광역시와 각 구·군청 누리집의 고시공고. 제목과 날짜를 옮기고 원문으로 연결했어요.</p>
+    <p>· 누리집 사정에 따라 늦게 올라오거나 빠진 공고가 있을 수 있어요. 정확한 내용은 원문과 담당 부서에서 확인해 주세요.</p>
+    <div class="office" id="office"></div>
+  </div>
+</footer>
+<div id="toast" role="status"></div>
+<script>
+T.boot(CFG=>{
+const O=CFG.office,$=id=>document.getElementById(id),esc=T.esc;
+const P=new URLSearchParams(location.search),st={gu:P.get('gu')||'',z:P.get('zone')||'',q:'',shown:20};
+let A=[],GU=[];
+$('h1').innerHTML='부산 재개발·재건축<br>고시·공고';
+$('oname').textContent=O.logo?'':O.name;
+if(O.logo){$('logo').innerHTML=`<img alt="${esc(O.name)} 로고" src="${esc(O.logo)}">`;document.querySelector('link[rel=icon]').href=O.logo}else $('logo').remove();
+const PH=O.phone||O.mobile||'';$('callNo').textContent=PH;if(PH)$('call').href='tel:'+PH.replace(/[^0-9]/g,'');else $('call').remove();
+$('office').textContent=[O.name,O.ceo&&'대표 '+O.ceo,O.regNo&&'등록번호 '+O.regNo,O.address,O.phone].filter(Boolean).join(' · ');
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)};
+$('shareTop').onclick=async()=>{try{if(navigator.share)await navigator.share({title:document.title,url:location.href});else{await navigator.clipboard.writeText(document.title+' '+location.href);toast('링크를 복사했어요')}}catch(e){}};
+const day=n=>new Date(Date.now()+9*36e5-n*864e5).toISOString().slice(0,10),dot=d=>d.replace(/-/g,'.');
+const go=(gu,z)=>{st.gu=gu;st.z=z;st.shown=20;const u=new URLSearchParams();if(gu)u.set('gu',gu);if(z)u.set('zone',z);history.pushState(null,'',u.size?'?'+u:location.pathname);render()};
+addEventListener('popstate',()=>{const p=new URLSearchParams(location.search);st.gu=p.get('gu')||'';st.z=p.get('zone')||'';st.shown=20;render()});
+function render(){
+  $('gus').innerHTML=[['',`부산 전체 ${A.length}`],...GU.map(([g,n])=>[g,`${g} ${n}`])].map(([g,t])=>`<button type="button" class="chip" data-g="${esc(g)}" aria-pressed="${g===st.gu}">${esc(t)}</button>`).join('');
+  const G=st.gu?A.filter(x=>x.g.includes(st.gu)):A,zs={};
+  for(const x of G)if(x.z)zs[x.z]=(zs[x.z]||0)+1;
+  const Z=Object.entries(zs).sort((a,b)=>a[0].localeCompare(b[0],'ko',{numeric:true}));
+  $('zbox').hidden=!st.gu||!Z.length;
+  $('zones').innerHTML=Z.map(([z,n])=>`<button type="button" class="zone" data-z="${esc(z)}" aria-pressed="${z===st.z}">${esc(z)}<i>${n}</i></button>`).join('');
+  const q=st.q.replace(/\s+/g,''),L=G.filter(x=>(!st.z||x.z===st.z)&&(!q||(x.t+x.o+x.n+x.z+(x.z&&'구역')+x.s).replace(/\s+/g,'').includes(q)));
+  $('head').innerHTML=st.z?`<button type="button" class="back" id="back">‹ ${esc(st.gu||'부산')} 전체로 돌아가기</button><h2>${esc(st.z)} 고시·공고 ${L.length}건</h2><p class="hint">맨 위가 가장 최근이에요.</p>`:`<h2>${esc(st.gu||'부산 전체')} 고시·공고 ${L.length}건</h2>`;
+  if($('back'))$('back').onclick=()=>go(st.gu,'');
+  const wk=day(7);
+  $('list').innerHTML=L.slice(0,st.shown).map(x=>`<article class="nitem"><div class="meta"><span class="kind${x.y==='고시'?'':' n'}">${esc(x.y)}</span><span>${dot(x.d)}</span>${x.s?`<span class="step">${esc(x.s)}</span>`:''}${x.d>=wk?'<span class="new">새 공고</span>':''}${x.z&&!st.z?`<button type="button" class="ntag ztag" data-gu="${esc(x.g[0]||'')}" data-zone="${esc(x.z)}">${esc(x.z)} 모아 보기</button>`:''}</div><b>${esc(x.t)}</b><small>${[x.n,x.o].filter(Boolean).map(esc).join(' · ')}</small><small>${x.b?`<a class="go" target="_blank" rel="noopener noreferrer" href="https://www.busan.go.kr/nbgosi/view?sno=${+x.b}&gosiGbn=${esc(x.bg)}">부산시 원문 보기</a>`:''}${x.e?`<a class="go" target="_blank" rel="noopener noreferrer" href="https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=${+x.e}">토지이음 원문 보기</a>`:''}${x.m?`<a class="go" target="_blank" rel="noopener noreferrer" href="https://eminwon.${esc(x.h)}.go.kr/emwp/gov/mogaha/ntis/web/ofr/action/OfrAction.do?jndinm=OfrNotAncmtEJB&amp;context=NTIS&amp;method=selectOfrNotAncmt&amp;methodnm=selectOfrNotAncmtRegst&amp;homepage_pbs_yn=Y&amp;subCheck=Y&amp;not_ancmt_mgt_no=${esc(x.m)}">${esc(x.g[0]||'구청')} 원문 보기</a>`:''}</small></article>`).join('')+(L.length>st.shown?`<button type="button" class="more" id="more">더보기 (${L.length-st.shown}건 남음)</button>`:'')||'<p class="empty">조건에 맞는 고시·공고가 없어요.</p>';
+  if($('more'))$('more').onclick=()=>{st.shown+=20;render()};
+}
+$('gus').onclick=e=>{const b=e.target.closest('.chip');if(b)go(b.dataset.g,'')};
+$('zones').onclick=e=>{const b=e.target.closest('.zone');if(b)go(st.gu,b.dataset.z===st.z?'':b.dataset.z)};
+$('list').onclick=e=>{const b=e.target.closest('.ztag');if(b){go(b.dataset.gu,b.dataset.zone);$('head').scrollIntoView({block:'start'})}};
+$('q').oninput=e=>{st.q=e.target.value;st.shown=20;render()};
+fetch('gosi.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
+  A=d.items;const n={};for(const x of A)for(const g of x.g)n[g]=(n[g]||0)+1;
+  GU=Object.entries(n).sort((a,b)=>(b[0]==='동래구')-(a[0]==='동래구')||a[0].localeCompare(b[0],'ko'));
+  const c=k=>A.filter(x=>x.d>=k).length;
+  $('stats').innerHTML=[['최근 한 달',c(day(30))],['올해',c(day(0).slice(0,4))],['모은 공고',A.length]].map(([l,v])=>`<div class="stat"><small>${l}</small><b>${v.toLocaleString()}<span>건</span></b></div>`).join('');
+  $('asof').textContent='마지막 확인 '+dot(d.day);$('src').textContent=`부산시·구청 공식 고시와 공고 · ${dot(d.day)}까지 확인`;
+  render();
+}).catch(()=>{$('list').innerHTML='<p class="empty">공고를 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>'});
+});
+</script>
+</body>
+</html>

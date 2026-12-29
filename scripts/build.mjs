@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, cpSync, rea
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, BUSAN, short, baseDong, ROOT } from './config.mjs';
+import { zoneOf, stepOf } from './zone.mjs';
 
 const cfg = loadConfig();
 // 워크플로가 '올릴지 말지' 알 수 있게 알려 줘요
@@ -43,6 +44,7 @@ const PAGES = {
   'news.html': { title: `${cfg.area} 부동산 뉴스`, desc: `${O.name}에서 매일 새벽 모아 드리는 ${names} 재건축·분양·시세 소식.`, og: 'og-news.png' },
   'card.html': { title: `${O.name}${O.ceo ? ` · ${O.ceo} 대표` : ''}`, desc: `오늘의 ${cfg.area} 신고가와 부동산 뉴스가 매일 새로 담기는 명함이에요. 눌러서 뒤집어 보세요.`, og: 'og-card.png' },
 };
+if (existsSync(new URL('data/gosi.json', ROOT))) PAGES['gosi.html'] = { title: '부산 재개발·재건축 고시공고', desc: `${O.name}에서 부산시와 구청의 재개발·재건축 고시와 공고를 구역별로 모아 드려요. 매일 새벽 갱신.`, og: 'og-news.png' };
 if (cfg.shop) PAGES['shop.html'] = { title: `${cfg.area} 상가 실거래가`, desc: `${O.name}에서 알려 드리는 ${names} 상가·사무실·건물 매매 실거래가. 매일 새벽 갱신.`, og: 'og.png' };
 for (const [file, p] of Object.entries(PAGES)) {
   const url = site + (file === 'index.html' ? '' : file);
@@ -61,6 +63,21 @@ for (const [file, p] of Object.entries(PAGES)) {
   writeFileSync(new URL(file, OUT), html);
 }
 
+// 재개발·재건축 고시공고: 구역 이름(z)과 진행 단계(s)를 붙여요. 구를 모르는 부산시 공고는 같은 구역·같은 동네 공고를 보고 채워요
+if (PAGES['gosi.html']) {
+  const d = JSON.parse(read('data/gosi.json')), near = {}, base = z => z.replace(/동?[\dA-Z-]+$/, '');
+  const GU = BUSAN.regions.map(r => short(r.name));
+  for (const x of d.items) { x.z = zoneOf(x.t); x.s = stepOf(x.t); x.g = x.g || []; if (x.z && x.g.length === 1) for (const k of [x.z, base(x.z)]) { near[k] ||= {}; near[k][x.g[0]] = (near[k][x.g[0]] || 0) + 1; } }
+  near['복산'] = { 동래구: 1 };
+  const best = k => near[k] && Object.entries(near[k]).sort((a, b) => b[1] - a[1])[0][0];
+  for (const x of d.items) {
+    if (!x.g.length) { const g = best(x.z) || best(base(x.z)) || GU.find(g => g.length > 2 && x.t.includes(g)); if (g) x.g = [g]; }
+    if (x.g.length > 1) { const g = best(x.z); if (g) x.g = [g]; }
+    delete x.k;
+  }
+  console.log('고시공고', d.items.length, '건, 구역 있음', d.items.filter(x => x.z).length, ', 구 모름', d.items.filter(x => !x.g.length).length);
+  writeFileSync(new URL('gosi.json', OUT), JSON.stringify({ day: d.day, items: d.items }));
+}
 // 그림·자료 복사
 for (const f of readdirSync(ROOT)) if (/\.(png|jpe?g|webp|gif|svg|ico)$/i.test(f)) copy(f);
 // 진짜 공급면적(건축물대장, data/supply.json)을 거래마다 붙여요. 없는 곳은 0 이고 페이지에서 전용 평당가를 써요
@@ -163,7 +180,7 @@ if (hasFull) {
   ];
   for (const k of KP.filter(k => k.ok)) {
     for (const d of k.dirs) { mkdirSync(new URL(`busan/full/${d}`, OUT), { recursive: true }); if (d === 'silv/') copy(`.busan-full/${d}data.json`, `busan/full/${d}data.json`); else withSupply(`.busan-full/${d}data.json`, `busan/full/${d}data.json`, g => [BUSAN.regions[g].code]); copy(`.busan-full/${d}h`, `busan/full/${d}h`); }
-    const pages = [...KP.filter(p => p.ok || existsSync(new URL(`busan/${p.file}`, OUT))).map(p => [p.label, p.file, p === k]), ['뉴스', '../news.html'], ['명함', '../card.html']];
+    const pages = [...KP.filter(p => p.ok || existsSync(new URL(`busan/${p.file}`, OUT))).map(p => [p.label, p.file, p === k]), ...(PAGES['gosi.html'] ? [['고시·공고', '../gosi.html']] : []), ['뉴스', '../news.html'], ['명함', '../card.html']];
     const c = { ...base, kind: k.kind, title: k.title, pages }, desc = `${O.name}에서 알려 드리는 부산 16개 구·군 ${k.what}. 매일 새벽 갱신.`;
     writeFileSync(new URL(`busan/${k.file}`, OUT), inject(read('index.html'), c).replaceAll('src="assets/', 'src="../assets/').replaceAll('href="assets/', 'href="../assets/')
       .replace('<!--META-->', [`<meta name="description" content="${attr(desc)}">`, `<meta property="og:title" content="${attr(k.title)}">`, `<meta property="og:description" content="${attr(desc)}">`,
