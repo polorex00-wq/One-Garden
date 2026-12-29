@@ -1,0 +1,20 @@
+name: 부산 전체 시험
+on: {push: {branches: [busan-full-test]}}
+permissions: {contents: write}
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node scripts/update.mjs
+        env: {AREA: busan, RTMS_API: 'https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev', SERVICE_KEY: '${{ secrets.SERVICE_KEY }}'}
+      - if: always()
+        run: |
+          du -sh .busan-full/* || true
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan busan-data-test; git reset -q
+          tar czf full.tgz .busan-full data/busan-coords.json || tar czf full.tgz .busan-full
+          git add -f full.tgz; git commit -qm "시험 자료"; git push -qf origin busan-data-test

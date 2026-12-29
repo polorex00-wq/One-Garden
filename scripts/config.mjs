@@ -4,7 +4,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 
 export const ROOT = new URL('../', import.meta.url);
 
-export function loadConfig() {
+export function loadConfig(patch = null) {
   let raw = {};
   try { raw = JSON.parse(readFileSync(new URL('config.json', ROOT), 'utf8')); }
   catch (e) { console.log(`::error::config.json 을 읽지 못했어요. 쉼표나 따옴표가 빠졌는지 확인해 주세요. (${e.message})`); }
@@ -21,6 +21,7 @@ export function loadConfig() {
       } catch {}
     }
   }
+  if (patch) raw = { ...raw, ...patch }; // 부산 전체 페이지처럼 지역만 다르게 쓸 때
   const o = raw.office || {};
   const office = {
     name: s(o.name), ceo: s(o.ceo), position: s(o.position) || '대표 공인중개사',
@@ -118,3 +119,11 @@ export function newsWords(cfg) {
 }
 
 export { existsSync };
+
+// 부산 전체 페이지(busan/)에 쓰는 16개 구·군. 구마다 버튼 하나, 동래구를 맨 앞에 둬요
+export const BUSAN = {
+  area: '부산', title: '부산 아파트 실거래가 · 신고가', groups: [], coords: {}, news: {}, map: { lat: 35.17, lng: 129.06 },
+  regions: [['26260', '동래구'], ['26410', '금정구'], ['26470', '연제구'], ['26230', '부산진구'], ['26350', '해운대구'], ['26500', '수영구'],
+    ['26290', '남구'], ['26320', '북구'], ['26440', '강서구'], ['26530', '사상구'], ['26380', '사하구'], ['26140', '서구'], ['26110', '중구'],
+    ['26170', '동구'], ['26200', '영도구'], ['26710', '기장군']].map(([code, n]) => ({ code, name: `부산 ${n}` })),
+};
