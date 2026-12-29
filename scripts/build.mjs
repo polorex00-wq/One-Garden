@@ -39,9 +39,7 @@ if (hasFull) client.gu = BUSAN.regions.map(r => [r.code, short(r.name)]);
 const inject = (html, c = client) => html.replace('/*CFG*/null', () => JSON.stringify(c).replace(/</g, '\\u003c'));
 const names = cfg.groups.map(g => g.name).join('·');
 const PAGES = {
-  // 첫 페이지(온천·사직)는 맨 처음 모양과 색 그대로(home.html). 새 모양은 비교할 수 있게 new.html 로 함께 올려요
-  'index.html': { src: 'home.html', cfg: { ...client, color: '#5b3a29', gu: undefined }, title: cfg.title, desc: cfg.description || `${O.name}에서 알려 드리는 ${names} 아파트 실거래가와 신고가. 지도에서 바로 확인하세요. 매일 새벽 갱신.`, og: 'og.png' },
-  'new.html': { src: 'index.html', title: cfg.title, desc: cfg.description || `${names} 아파트 실거래가와 신고가`, og: 'og.png' },
+  'index.html': { title: cfg.title, desc: cfg.description || `${O.name}에서 알려 드리는 ${names} 아파트 실거래가와 신고가. 지도에서 바로 확인하세요. 매일 새벽 갱신.`, og: 'og.png' },
   'news.html': { title: `${cfg.area} 부동산 뉴스`, desc: `${O.name}에서 매일 새벽 모아 드리는 ${names} 재건축·분양·시세 소식.`, og: 'og-news.png' },
   'card.html': { title: `${O.name}${O.ceo ? ` · ${O.ceo} 대표` : ''}`, desc: `오늘의 ${cfg.area} 신고가와 부동산 뉴스가 매일 새로 담기는 명함이에요. 눌러서 뒤집어 보세요.`, og: 'og-card.png' },
 };
@@ -59,7 +57,7 @@ for (const [file, p] of Object.entries(PAGES)) {
     `<meta property="og:image:width" content="1200">`, `<meta property="og:image:height" content="630">`,
     `<meta name="twitter:card" content="summary_large_image">`,
   ].filter(Boolean).join('\n');
-  let html = inject(read(p.src || file), p.cfg || client).replace('<!--META-->', meta).replace(/<title>[^<]*<\/title>/, `<title>${attr(p.title)}</title>`);
+  let html = inject(read(file)).replace('<!--META-->', meta).replace(/<title>[^<]*<\/title>/, `<title>${attr(p.title)}</title>`);
   writeFileSync(new URL(file, OUT), html);
 }
 
