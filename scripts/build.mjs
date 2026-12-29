@@ -63,9 +63,21 @@ for (const [file, p] of Object.entries(PAGES)) {
   writeFileSync(new URL(file, OUT), html);
 }
 
+// 같은 공고가 두 누리집에 번호 없이 또 올라온 것(같은 무렵, 같은 제목. 구청 목록은 긴 제목을 …로 줄여요)은 한 건으로 합쳐요
+function notices() {
+  const d = JSON.parse(read('data/gosi.json')), flat = s => s.replace(/&#8231;/g, '').replace(/[^가-힣0-9A-Za-z]/g, ''), kept = [], by = {};
+  const same = (a, b) => { const s = flat(a.t), t = flat(b.t); return (s === t || (a.t.endsWith('…') && s.length > 15 && t.startsWith(s))) && Math.abs(Date.parse(a.d) - Date.parse(b.d)) <= 14 * 864e5 && (!a.g?.length || !b.g?.length || a.g.some(g => b.g.includes(g))); };
+  for (const x of d.items) if (x.n) { kept.push(x); (by[flat(x.t).slice(0, 12)] ||= []).push(x); }
+  for (const x of d.items) if (!x.n) {
+    const y = (by[flat(x.t).slice(0, 12)] || []).find(y => !y.m && same(x, y));
+    if (y) { y.m = x.m; y.h = x.h; if (!y.g?.length) y.g = x.g; } else { if (/위한 주민|공람/.test(x.t)) x.y = '공고'; kept.push(x); }
+  }
+  console.log('겹친 공고 합침', d.items.length - kept.length);
+  return { ...d, items: kept.sort((a, b) => b.d.localeCompare(a.d)) };
+}
 // 재개발·재건축 고시공고: 구역 이름(z)과 진행 단계(s)를 붙여요. 구를 모르는 부산시 공고는 같은 구역·같은 동네 공고를 보고 채워요
 if (PAGES['gosi.html']) {
-  const d = JSON.parse(read('data/gosi.json')), near = {}, base = z => z.replace(/동?[\dA-Z-]+$/, '');
+  const d = notices(), near = {}, base = z => z.replace(/동?[\dA-Z-]+$/, '');
   const GU = BUSAN.regions.map(r => short(r.name));
   for (const x of d.items) { x.t = x.t.replace(/&#8231;/g, '·'); x.z = zoneOf(x.t); x.s = stepOf(x.t); x.g = x.g || []; if (x.z && x.g.length === 1) for (const k of [x.z, base(x.z)]) { near[k] ||= {}; near[k][x.g[0]] = (near[k][x.g[0]] || 0) + 1; } }
   near['복산'] = { 동래구: 1 };
@@ -142,7 +154,7 @@ async function rankBox(name, oldFile, make, extra = 0) {
 // 배너 바로 밑 양쪽 버튼: 부동산 세금(왼쪽 맨 위), 재개발 소식(오른쪽 맨 위, 새 공고 수는 매일 바뀌어요)
 await blogBox('top-tax.png', () => ({ img: 'assets/top-tax.png', text: '살 때 · 팔 때 미리 보기 ›' }), 272, 'scripts/topbox.html');
 if (PAGES['gosi.html']) await blogBox('top-news.png', () => {
-  const d = JSON.parse(read('data/gosi.json')), from = new Date(Date.parse(d.day) - 30 * 864e5).toISOString().slice(0, 10);
+  const d = notices(), from = new Date(Date.parse(d.day) - 30 * 864e5).toISOString().slice(0, 10);
   const n = d.items.filter(x => x.d >= from).length;
   return { img: 'assets/top-news.png', text: n ? `최근 한 달 새 공고 ${n}건 ›` : '구역별 고시·공고 보기 ›' };
 }, 272, 'scripts/topbox.html');
