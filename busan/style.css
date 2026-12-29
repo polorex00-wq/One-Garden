@@ -1,11 +1,11 @@
-:root{--green:#1a7a40;--beige:#f0f5e8;--line:#d5dfc9;--gold:#c9a56f;--ink:#1c3325;--gray:#626a64;--price:#a8431f}
+:root{--green:#c4532a;--beige:#fdf1ea;--line:#ecd6ca;--gold:#e7b08f;--ink:#33211a;--gray:#6e615b;--price:#a8431f}
 *{box-sizing:border-box}
 body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
 header{background:var(--green);color:var(--beige);border-bottom:4px solid var(--gold)}
 .in{max-width:860px;margin:auto;padding:0 16px}
 header .in{padding-top:22px;padding-bottom:18px}
 h1{font:700 26px/1.35 "Gowun Batang",serif;margin:0}
-header p{margin:4px 0 0;font-size:14px;color:#e9f2dc}
+header p{margin:4px 0 0;font-size:14px;color:#ffe6d2}
 nav{background:var(--beige);border-bottom:1px solid var(--line)}
 nav .in{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:0}
 nav a{padding:12px 4px;text-align:center;color:var(--ink);text-decoration:none;font-size:15px;border-bottom:3px solid transparent}
