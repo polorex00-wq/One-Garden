@@ -1,0 +1,28 @@
+name: 전월세 분양권 시험
+on:
+  push:
+    branches: [busan-kinds-test]
+permissions:
+  contents: write
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache/restore@v4
+        with:
+          path: .busan-full
+          key: none
+          restore-keys: busan-full-
+      - run: KIND=jeonse node scripts/update.mjs && KIND=wolse REUSE=1 node scripts/update.mjs && KIND=silv node scripts/update.mjs
+        env:
+          AREA: busan
+          SERVICE_KEY: ${{ secrets.SERVICE_KEY }}
+      - run: |
+          tar czf k.tgz .busan-full data/busan-coords.json; ls -la k.tgz
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git checkout --orphan out; git rm -rqf --cached .; git add -f k.tgz; git commit -qm data; git push -f origin out:busan-kinds-data
