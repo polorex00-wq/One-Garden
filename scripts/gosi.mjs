@@ -16,8 +16,10 @@ const REL = /재개발|재건축|정비구역|정비예정구역|가로주택|�
 const SKIP = /입찰|용역|공시송달|채용|합격|견적|요트경기장|셔틀|북항|항만|감리|기간제|재결|발굴|매장유산|CCTV|행정예고|하수도/;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let calls = 0, fails = 0;
+const T0 = Date.now(), LIMIT = +(process.env.LIMIT_MIN || 10) * 60e3; // 10분이 넘으면 거기까지만 저장하고, 못 끝낸 곳은 다음 날 이어서 받아요
 const text = b => { try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { return new TextDecoder('euc-kr').decode(b); } };
 async function get(url, body, tries = 3) {
+  if (Date.now() - T0 > LIMIT) return null;
   for (let i = 1; ; i++) {
     try {
       calls++;
@@ -91,7 +93,7 @@ async function guBoard(gu, word) {
   return true;
 }
 const ok = {};
-const every = async (key, list) => { let good = true; for (const f of list) { if (await f() === false) { good = false; if (key in HOST) break; } } if (good) ok[key] = today; return good; };
+const every = async (key, list) => { let good = true; const t = Date.now(); for (const f of list) { if (await f() === false) { good = false; if (key in HOST) break; } } if (good) ok[key] = today; console.log(key, good ? '끝' : '못 끝냄', Math.round((Date.now() - t) / 1000) + '초'); return good; };
 const codes = Object.keys(GU);
 await Promise.all([
   every('busan', WORDS.map(w => () => busan(w))),
