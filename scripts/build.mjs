@@ -112,18 +112,18 @@ for (const [type, file] of [['market', 'og.png'], ['news', 'og-news.png'], ['car
 }
 // 네이버 블로그 옆 칸 그림. 만들지 못하면 지금 올라가 있는 그림을 그대로 써요
 const md = iso => `${+iso.slice(5, 7)}.${+iso.slice(8, 10)}`;
-async function blogBox(file, make, height = 616) {
+async function blogBox(file, make, height = 616, tpl = 'scripts/blogbox.html') {
   const png = new URL(file, OUT), tmp = new URL(`.box-${file}.html`, ROOT);
   try {
     const d = make();
-    if (!d.rows.length) throw new Error('거래 자료가 없어요');
+    if (d.rows && !d.rows.length) throw new Error('거래 자료가 없어요');
     if (!chrome) throw new Error('크롬이 없어요');
-    writeFileSync(tmp, read('scripts/blogbox.html').replace('/*DATA*/null', () => JSON.stringify(d).replace(/</g, '\\u003c')));
+    writeFileSync(tmp, read(tpl).replace('/*DATA*/null', () => JSON.stringify(d).replace(/</g, '\\u003c')));
     execFileSync(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
       `--window-size=340,${height}`, '--virtual-time-budget=15000', '--run-all-compositor-stages-before-draw',
       `--screenshot=${fileURLToPath(png)}`, tmp.href], { stdio: 'ignore', timeout: 90000 });
     if (!existsSync(png)) throw new Error('그림이 저장되지 않았어요');
-    console.log(`${file} 만들었어요`, JSON.stringify(d.rows));
+    console.log(`${file} 만들었어요`, JSON.stringify(d.rows || d.text));
   } catch (e) {
     console.log(`::warning::${file} 을 만들지 못했어요 (${e.message})`);
     try { const r = await fetch(site + file); if (r.ok) writeFileSync(png, Buffer.from(await r.arrayBuffer())); } catch {}
@@ -139,6 +139,13 @@ async function rankBox(name, oldFile, make, extra = 0) {
   await blogBox(`blog10-${name}.png`, two, 836 + extra);
   await blogBox(oldFile, () => { const d = make(); return { ...d, rows: d.rows.map(({ sub, per, ...r }) => r) }; }, 616 + extra);
 }
+// 배너 바로 밑 양쪽 버튼: 부동산 세금(왼쪽 맨 위), 재개발 소식(오른쪽 맨 위, 새 공고 수는 매일 바뀌어요)
+await blogBox('top-tax.png', () => ({ img: 'assets/top-tax.png', text: '살 때 · 팔 때 미리 보기 ›' }), 272, 'scripts/topbox.html');
+if (PAGES['gosi.html']) await blogBox('top-news.png', () => {
+  const d = JSON.parse(read('data/gosi.json')), from = new Date(Date.parse(d.day) - 30 * 864e5).toISOString().slice(0, 10);
+  const n = d.items.filter(x => x.d >= from).length;
+  return { img: 'assets/top-news.png', text: n ? `최근 한 달 새 공고 ${n}건 ›` : '구역별 고시·공고 보기 ›' };
+}, 272, 'scripts/topbox.html');
 // 왼쪽: config.json 에 적은 동네에서 최근 한 달 동안 금액이 높은 순서로 10건 (단지마다 가장 비싼 것 하나, 해제된 거래는 빼요)
 // 1평(3.3058㎡)당 가격: 공급면적을 알면 공급, 모르면 전용 기준
 const perPy = (price, area, sup = 0) => area > 0 ? `${sup ? '공급' : '전용'} 평당 ${Math.round(price / ((sup || area) / 3.3058)).toLocaleString('ko-KR')}만` : '';

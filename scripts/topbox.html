@@ -1,0 +1,15 @@
+<!doctype html><html lang="ko"><meta charset="utf-8">
+<!-- 블로그 배너 바로 밑 양쪽 버튼 그림(가로 170). 두 배 크기로 그려요. 내용은 build.mjs 가 채워요. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@800&display=block">
+<style>
+*{box-sizing:border-box;margin:0}html,body{background:#fff;overflow:hidden}
+#b{width:340px;height:272px;border-radius:30px;background:#C4532A;padding:5px;font:800 25px/54px "Gothic A1","Noto Sans CJK KR",sans-serif;color:#fff;text-align:center;letter-spacing:-.04em;white-space:nowrap;overflow:hidden}
+#b img{display:block;width:330px;height:202px;object-fit:cover;border-radius:26px;background:#fff}
+#t{display:inline-block;padding-top:3px}
+</style>
+<div id="b"><img id="i" alt=""><span id="t"></span></div>
+<script>
+const D=/*DATA*/null; // {img, text}
+i.src=D.img;t.textContent=D.text;
+document.fonts.ready.then(()=>{let s=25;while(t.offsetWidth>316&&s>16)t.style.fontSize=--s+'px'});
+</script></html>
