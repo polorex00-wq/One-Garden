@@ -126,15 +126,17 @@ if (has('trade')) {
     }
   }
 }
-const GU = { 26110: '중구', 26140: '서구', 26170: '동구', 26200: '영도구', 26230: '부산진구', 26260: '동래구', 26290: '남구', 26320: '북구',
-  26350: '해운대구', 26380: '사하구', 26410: '금정구', 26440: '강서구', 26470: '연제구', 26500: '수영구', 26530: '사상구', 26710: '기장군' };
-const busan = (kind, head, sub, price) => () => {
-  const d = JSON.parse(read(`.busan/${kind}.json`));
-  // 가장 최근 계약일부터, 같은 날이면 금액이 높은 순서
-  const all = Object.entries(d.rows).flatMap(([gu, rs]) => rs.map(r => [...r, GU[gu]])).sort((a, b) => b[0].localeCompare(a[0]) || b[5] - a[5]);
-  return { ...head, rows: pick(all, r => `${r[7]}|${r[2]}|${Math.round(r[3])}`).map(r => ({ name: r[2], sub: sub(r), price: price(r) })), foot: `${md(d.updated)} 갱신 · 국토교통부` };
+// 부산 전체에서 최근 며칠 동안 계약된 거래를 금액이 높은 순서로 10건 (단지마다 가장 비싼 것 하나)
+const eok = p => p >= 1e4 ? `${+(p / 1e4).toFixed(2)}억` : `${p.toLocaleString('ko-KR')}만`;
+const busan = (kind, days, head, keep = () => true) => () => {
+  const d = JSON.parse(read(`.busan/${kind}.json`)), end = d.updated.slice(0, 10);
+  const from = new Date(Date.parse(end) - (days - 1) * 864e5).toISOString().slice(0, 10), seen = new Set();
+  const rows = Object.entries(d.rows).flatMap(([gu, rs]) => rs.map(r => [...r, gu])).filter(r => r[0] >= from && keep(r))
+    .sort((a, b) => b[5] - a[5] || b[0].localeCompare(a[0]))
+    .filter(r => { const k = `${r[7]}|${r[1]}|${r[2]}`; return !seen.has(k) && seen.add(k); }).slice(0, 10);
+  return { ...head, rank: true, go: '우리 동네 순위 보기', rows: rows.map(r => ({ name: r[2], price: eok(r[5]) })), foot: `${md(from)}~${md(end)} 계약 · 국토교통부` };
 };
-if (has('trade')) await blogBox('blog-busan-trade.png', busan('trade', { heading: '시세와 정보', top: '부산 아파트', title: '최근 실거래가' }, r => `${r[7]} ${Math.round(r[3])}㎡`, r => won(r[5])), 696);
-if (has('rent')) await blogBox('blog-busan-rent.png', busan('rent', { top: '부산 아파트', title: '최근 전월세' }, r => `${r[7]} ${r[6] ? '월세' : '전세'}`, r => r[6] ? `${won(r[5]).replace(/만$/, '')}/${r[6].toLocaleString('ko-KR')}` : won(r[5])));
-if (has('silv')) await blogBox('blog-busan-silv.png', busan('silv', { top: '부산', title: '분양권·입주권' }, r => `${r[7]} ${r[6]}`, r => won(r[5])));
+if (has('trade')) await blogBox('blog-busan-trade.png', busan('trade', 7, { heading: '시세와 정보', top: '부산 아파트 최근 1주일', title: '실거래가 TOP 10' }), 696);
+if (has('rent')) await blogBox('blog-busan-rent.png', busan('rent', 7, { top: '부산 아파트 최근 1주일', title: '전세가 TOP 10' }, r => !r[6]));
+if (has('silv')) await blogBox('blog-busan-silv.png', busan('silv', 30, { top: '부산 최근 한 달', title: '분양·입주권 TOP 10' }));
 console.log('완성:', site || '(주소는 GitHub에서 정해져요)');

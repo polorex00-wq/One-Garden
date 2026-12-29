@@ -4,7 +4,7 @@ const kind=document.body.dataset.kind,$=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const won=v=>{const e=Math.floor(v/1e4),m=v%1e4;return[e?e+"억":"",m||!e?m.toLocaleString()+"만":""].filter(Boolean).join(" ")};
 const q=new URLSearchParams(location.search);
-let gu=GU[q.get("gu")]?q.get("gu"):"",dong=gu&&q.get("dong")||"",view=q.get("view")==="top"?"top":"recent",days=30,type="",shown=50,data;
+let gu=GU[q.get("gu")]?q.get("gu"):"",dong=gu&&q.get("dong")||"",view=q.get("view")==="top"?"top":"recent",days=[7,30,0].includes(+q.get("days"))&&q.has("days")?+q.get("days"):30,type="",shown=50,data;
 const PERIOD={7:"최근 1주일",30:"최근 1개월",0:{trade:"최근 3개월",rent:"최근 2개월",silv:"최근 6개월"}[kind]};
 const TYPES={rent:["전세","월세"],silv:["분양권","입주권"]}[kind]||[];
 const typeOf=r=>kind==="rent"?(r[6]?"월세":"전세"):r[6];
@@ -55,7 +55,7 @@ function draw(){
   $("#more").hidden=rows.length<=shown;
 }
 function remember(){
-  const u=new URLSearchParams();if(view==="top")u.set("view","top");if(gu)u.set("gu",gu);if(dong)u.set("dong",dong);
+  const u=new URLSearchParams();if(view==="top"){u.set("view","top");u.set("days",days)}if(gu)u.set("gu",gu);if(dong)u.set("dong",dong);
   history.replaceState(null,"",u.size?"?"+u:location.pathname);
   // 실거래가·전월세·분양권 메뉴를 옮겨 가도 고른 동네가 이어지게
   document.querySelectorAll("nav a").forEach(a=>a.search=u.toString());
