@@ -121,6 +121,9 @@ def main():
     for kind, (_, n) in KINDS.items():
         path = DATA / f"{kind}.json"
         old, denied = olds[kind], ""
+        if old.get("complete") and old.get("updated", "")[:10] == f"{now:%Y-%m-%d}":
+            print(kind, "오늘 이미 다 받았어요")
+            continue
         rows, failed = {}, 0
         for gu in GU:
             rows[gu] = []

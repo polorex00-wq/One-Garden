@@ -128,13 +128,15 @@ if (has('trade')) {
 }
 // 부산 전체에서 최근 며칠 동안 계약된 거래를 금액이 높은 순서로 10건 (단지마다 가장 비싼 것 하나)
 const eok = p => p >= 1e4 ? `${+(p / 1e4).toFixed(2)}억` : `${p.toLocaleString('ko-KR')}만`;
+// 오른쪽 칸 색: 짙은 남색 (아파트 이름은 남색, 금액은 검정)
+const NAVY = { bg: '#1D2F5C', top: '#FFD666', tit: '#fff', name: '#1D3F8F', nw: '800', price: '#111', go: '#FFD666', gotx: '#1D2F5C', line: '#1D2F5C' };
 const busan = (kind, days, head, keep = () => true) => () => {
   const d = JSON.parse(read(`.busan/${kind}.json`)), end = d.updated.slice(0, 10);
   const from = new Date(Date.parse(end) - (days - 1) * 864e5).toISOString().slice(0, 10), seen = new Set();
   const rows = Object.entries(d.rows).flatMap(([gu, rs]) => rs.map(r => [...r, gu])).filter(r => r[0] >= from && keep(r))
     .sort((a, b) => b[5] - a[5] || b[0].localeCompare(a[0]))
     .filter(r => { const k = `${r[7]}|${r[1]}|${r[2]}`; return !seen.has(k) && seen.add(k); }).slice(0, 10);
-  return { ...head, rank: true, go: '우리 동네 순위 보기', rows: rows.map(r => ({ name: r[2], price: eok(r[5]) })), foot: `${md(from)}~${md(end)} 계약 · 국토교통부` };
+  return { ...head, rank: true, color: NAVY, go: '우리 동네 순위 보기', rows: rows.map(r => ({ name: r[2], price: eok(r[5]) })), foot: `${md(from)}~${md(end)} 계약 · 국토교통부` };
 };
 if (has('trade')) await blogBox('blog-busan-trade.png', busan('trade', 7, { heading: '시세와 정보', top: '부산 아파트 최근 1주일', title: '실거래가 TOP 10' }), 696);
 if (has('rent')) await blogBox('blog-busan-rent.png', busan('rent', 7, { top: '부산 아파트 최근 1주일', title: '전세가 TOP 10' }, r => !r[6]));
