@@ -103,14 +103,19 @@ async function blogBox(file, make, height = 616) {
 }
 // 블로그 칸 색: 짙은 남색 (아파트 이름은 검정, 금액은 남색)
 const NAVY = { bg: '#1D2F5C', top: '#FFD666', tit: '#fff', price: '#1D3F8F', go: '#FFD666', gotx: '#1D2F5C', line: '#1D2F5C' };
+// 큰 칸(날짜·면적 있음, blog10-*.png)과, 블로그 코드를 바꾸기 전까지 쓰는 예전 크기 그림을 같이 만들어요
+async function rankBox(name, oldFile, make, extra = 0) {
+  await blogBox(`blog10-${name}.png`, make, 836 + extra);
+  await blogBox(oldFile, () => { const d = make(); return { ...d, rows: d.rows.map(({ sub, ...r }) => r) }; }, 616 + extra);
+}
 // 왼쪽: config.json 에 적은 동네에서 최근 한 달 동안 금액이 높은 순서로 10건 (단지마다 가장 비싼 것 하나, 해제된 거래는 빼요)
 const eok = p => p >= 1e4 ? `${+(p / 1e4).toFixed(2)}억` : `${p.toLocaleString('ko-KR')}만`;
-await blogBox('blog-price.png', () => {
+await rankBox('left', 'blog-price.png', () => {
   const d = JSON.parse(read('data/data.json')), day0 = Date.parse(`${d.base}T00:00:00Z`) / 864e5, seen = new Set();
   const end = Math.floor((Date.parse(d.updated) + 9 * 3600e3) / 864e5), from = end - 29, iso = n => new Date(n * 864e5).toISOString();
   const rows = d.D.filter(r => !(r[7] & 2) && day0 + r[5] >= from).sort((a, b) => b[4] - a[4] || b[5] - a[5])
     .filter(r => { const k = `${r[0]}|${r[1]}`; return !seen.has(k) && seen.add(k); }).slice(0, 10);
-  return { top: `${names} 최근 한 달`, title: '실거래가 TOP 10', rank: true, color: NAVY, rows: rows.map(r => ({ name: d.apts[r[1]], price: eok(r[4]) })), foot: `${md(iso(from))}~${md(iso(end))} 계약 · 국토교통부` };
+  return { top: `${names} 최근 한 달`, title: '실거래가 TOP 10', rank: true, color: NAVY, rows: rows.map(r => ({ name: d.apts[r[1]], sub: `${md(iso(day0 + r[5]))} · ${Math.round(r[2])}㎡`, price: eok(r[4]) })), foot: `${md(iso(from))}~${md(iso(end))} 계약 · 국토교통부` };
 });
 // 오른쪽: 부산 전체 (scripts/busan.py 가 .busan/ 에 받아 둔 자료)
 // 아직 자료가 없는 종류(활용신청 전)는 페이지와 메뉴에서 빼요
@@ -134,9 +139,9 @@ const busan = (kind, days, head, keep = () => true) => () => {
   const rows = Object.entries(d.rows).flatMap(([gu, rs]) => rs.map(r => [...r, gu])).filter(r => r[0] >= from && keep(r))
     .sort((a, b) => b[5] - a[5] || b[0].localeCompare(a[0]))
     .filter(r => { const k = `${r[7]}|${r[1]}|${r[2]}`; return !seen.has(k) && seen.add(k); }).slice(0, 10);
-  return { ...head, rank: true, color: NAVY, go: '우리 동네 순위 보기', rows: rows.map(r => ({ name: r[2], price: eok(r[5]) })), foot: `${md(from)}~${md(end)} 계약 · 국토교통부` };
+  return { ...head, rank: true, color: NAVY, go: '우리 동네 순위 보기', rows: rows.map(r => ({ name: r[2], sub: `${md(r[0])} · ${Math.round(r[3])}㎡${kind === 'silv' ? ` · ${r[6].slice(0, 2)}` : ''}`, price: eok(r[5]) })), foot: `${md(from)}~${md(end)} 계약 · 국토교통부` };
 };
-if (has('trade')) await blogBox('blog-busan-trade.png', busan('trade', 7, { heading: '시세와 정보', top: '부산 아파트 최근 1주일', title: '실거래가 TOP 10' }), 696);
-if (has('rent')) await blogBox('blog-busan-rent.png', busan('rent', 7, { top: '부산 아파트 최근 1주일', title: '전세가 TOP 10' }, r => !r[6]));
-if (has('silv')) await blogBox('blog-busan-silv.png', busan('silv', 30, { top: '부산 최근 한 달', title: '분양·입주권 TOP 10' }));
+if (has('trade')) await rankBox('trade', 'blog-busan-trade.png', busan('trade', 7, { heading: '시세와 정보', top: '부산 아파트 최근 1주일', title: '실거래가 TOP 10' }), 80);
+if (has('rent')) await rankBox('rent', 'blog-busan-rent.png', busan('rent', 7, { top: '부산 아파트 최근 1주일', title: '전세가 TOP 10' }, r => !r[6]));
+if (has('silv')) await rankBox('silv', 'blog-busan-silv.png', busan('silv', 30, { top: '부산 최근 한 달', title: '분양·입주권 TOP 10' }));
 console.log('완성:', site || '(주소는 GitHub에서 정해져요)');

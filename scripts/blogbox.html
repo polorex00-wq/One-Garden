@@ -20,6 +20,12 @@ h1 small{display:block;font-size:27px;color:var(--top)}
 .k em.t1{background:#e0b23c;color:#fff}.k em.t2{background:#a9b0ac;color:#fff}.k em.t3{background:#bd8556;color:#fff}
 .k b{flex:1;min-width:0;overflow:hidden;font-weight:var(--nw,500);color:var(--name);-webkit-mask:linear-gradient(90deg,#000 88%,transparent)}
 .k strong{font-weight:800;color:var(--price);margin-left:6px}
+.w #b{height:836px}.w .go{top:724px}.w .n{top:790px}
+.w .k{height:60px}
+.w .k div{flex:1;min-width:0}
+.w .k b{display:block;font-size:23px;line-height:29px;font-weight:800;-webkit-mask:linear-gradient(90deg,#000 94%,transparent)}
+.w .k p{display:flex;justify-content:space-between;align-items:baseline;line-height:26px;color:#5c645e;font-size:19px}
+.w .k strong{font-size:23px}
 .go{position:absolute;left:18px;right:18px;top:496px;height:56px;border-radius:28px;background:var(--go);color:var(--gotx);font-weight:800;font-size:25px;line-height:58px;text-align:center}
 .r p i{font-style:normal;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-right:8px}
 #h{width:340px;height:62px;font:700 32px/44px "Gowun Batang","Noto Serif CJK KR",serif;color:#0F4726;padding-left:4px;border-bottom:4px solid #C9A56F;margin-bottom:18px}
@@ -30,10 +36,11 @@ h1 small{display:block;font-size:27px;color:var(--top)}
 const D=/*DATA*/null; // {heading?, top, title, rows:[{name, sub, price, hot}], foot, go?, rank?, color?}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 for(const[k,v]of Object.entries(D.color||{}))document.documentElement.style.setProperty('--'+k,v);
+if(D.rank&&D.rows[0].sub)document.body.className='w';
 const h=document.getElementById('h');
 if(D.heading){h.textContent=D.heading;h.hidden=false}
 document.getElementById('b').innerHTML=`<h1><small>${esc(D.top)}</small>${esc(D.title)}</h1>`+
- (D.rank?D.rows.map((r,i)=>`<div class="k"><em class="t${i+1}">${i+1}</em><b>${esc(r.name)}</b><strong>${esc(r.price)}</strong></div>`):
+ (D.rank?D.rows.map((r,i)=>`<div class="k"><em class="t${i+1}">${i+1}</em>${r.sub?`<div><b>${esc(r.name)}</b><p>${esc(r.sub)}<strong>${esc(r.price)}</strong></p></div>`:`<b>${esc(r.name)}</b><strong>${esc(r.price)}</strong>`}</div>`):
  D.rows.map(r=>`<div class="r"><b>${esc(r.name)}</b><p><i>${esc(r.sub)}</i><strong class="${r.hot?'hot':''}">${r.hot?'▲':''}${esc(r.price)}</strong></p></div>`)).join('')+
  `<div class="go">${esc(D.go||"전체 보기")} ›</div><div class="n">${esc(D.foot)}</div>`;
 </script></html>
