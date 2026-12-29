@@ -108,17 +108,21 @@ async function blogBox(file, make, height = 616) {
 const BOX = { bg: '#C4532A', top: '#FFE6D2', tit: '#fff', price: '#B5441C', go: '#C4532A', gotx: '#fff', line: '#C4532A' };
 // 큰 칸(날짜·면적 있음, blog10-*.png)과, 블로그 코드를 바꾸기 전까지 쓰는 예전 크기 그림을 같이 만들어요
 async function rankBox(name, oldFile, make, extra = 0) {
-  await blogBox(`blog10-${name}.png`, make, 836 + extra);
-  await blogBox(oldFile, () => { const d = make(); return { ...d, rows: d.rows.map(({ sub, ...r }) => r) }; }, 616 + extra);
+  await blogBox(`blog11-${name}.png`, make, 1076 + extra); // 전용 평당가 줄까지 있는 칸
+  const two = () => { const d = make(); return { ...d, rows: d.rows.map(({ per, ...r }) => r) }; };
+  await blogBox(`blog10-${name}.png`, two, 836 + extra);
+  await blogBox(oldFile, () => { const d = make(); return { ...d, rows: d.rows.map(({ sub, per, ...r }) => r) }; }, 616 + extra);
 }
 // 왼쪽: config.json 에 적은 동네에서 최근 한 달 동안 금액이 높은 순서로 10건 (단지마다 가장 비싼 것 하나, 해제된 거래는 빼요)
+// 전용면적 1평(3.3058㎡)당 가격
+const perPy = (price, area) => area > 0 ? `전용 평당 ${Math.round(price / (area / 3.3058)).toLocaleString('ko-KR')}만` : '';
 const eok = p => p >= 1e4 ? `${+(p / 1e4).toFixed(2)}억` : `${p.toLocaleString('ko-KR')}만`;
 await rankBox('left', 'blog-price.png', () => {
   const d = JSON.parse(read('data/data.json')), day0 = Date.parse(`${d.base}T00:00:00Z`) / 864e5, seen = new Set();
   const end = Math.floor((Date.parse(d.updated) + 9 * 3600e3) / 864e5), from = end - 29, iso = n => new Date(n * 864e5).toISOString();
   const rows = d.D.filter(r => !(r[7] & 2) && day0 + r[5] >= from).sort((a, b) => b[4] - a[4] || b[5] - a[5])
     .filter(r => { const k = `${r[0]}|${r[1]}`; return !seen.has(k) && seen.add(k); }).slice(0, 10);
-  return { top: `${names} 최근 한 달`, title: '실거래가 TOP 10', rank: true, color: BOX, rows: rows.map(r => ({ name: d.apts[r[1]], sub: `${md(iso(day0 + r[5]))} · ${Math.round(r[2])}㎡`, price: eok(r[4]) })), foot: `${md(iso(end))}까지 신고분 기준 · 국토부` };
+  return { top: `${names} 최근 한 달`, title: '실거래가 TOP 10', rank: true, color: BOX, rows: rows.map(r => ({ name: d.apts[r[1]], sub: `${md(iso(day0 + r[5]))} · ${Math.round(r[2])}㎡`, price: eok(r[4]), per: perPy(r[4], r[2]) })), foot: `${md(iso(end))}까지 신고분 기준 · 국토부` };
 });
 // 오른쪽: 부산 전체 (scripts/busan.py 가 .busan/ 에 받아 둔 자료)
 // 아직 자료가 없는 종류(활용신청 전)는 페이지와 메뉴에서 빼요
@@ -165,7 +169,7 @@ const busan = (kind, days, head, keep = () => true) => () => {
   const rows = Object.entries(d.rows).flatMap(([gu, rs]) => rs.map(r => [...r, gu])).filter(r => r[0] >= from && keep(r))
     .sort((a, b) => b[5] - a[5] || b[0].localeCompare(a[0]))
     .filter(r => { const k = `${r[7]}|${r[1]}|${r[2]}`; return !seen.has(k) && seen.add(k); }).slice(0, 10);
-  return { ...head, rank: true, color: BOX, go: '우리 동네 순위 보기', rows: rows.map(r => ({ name: r[2], sub: `${md(r[0])} · ${Math.round(r[3])}㎡${kind === 'silv' ? ` · ${r[6].slice(0, 2)}` : ''}`, price: eok(r[5]) })), foot: `${md(end)}까지 신고분 기준 · 국토부` };
+  return { ...head, rank: true, color: BOX, go: '우리 동네 순위 보기', rows: rows.map(r => ({ name: r[2], sub: `${md(r[0])} · ${Math.round(r[3])}㎡${kind === 'silv' ? ` · ${r[6].slice(0, 2)}` : ''}`, price: eok(r[5]), per: perPy(r[5], r[3]) })), foot: `${md(end)}까지 신고분 기준 · 국토부` };
 };
 if (has('trade')) await rankBox('trade', 'blog-busan-trade.png', busan('trade', 7, { heading: '시세와 정보', top: '부산 아파트 최근 1주일', title: '실거래가 TOP 10' }), 80);
 if (has('rent')) await rankBox('rent', 'blog-busan-rent.png', busan('rent', 7, { top: '부산 아파트 최근 1주일', title: '전세가 TOP 10' }, r => !r[6]));
