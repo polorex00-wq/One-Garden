@@ -71,7 +71,7 @@ def records(start, end):
         day = base + timedelta(days=off)
         if start <= day <= end and prev and price > prev and not flag & 2:
             pt = d["pts"][p]
-            found.append((price - prev, str(day), GU.get(pt[4], pt[4]), pt[0], d["apts"][a], area, floor, price, flag & 1))
+            found.append((price - prev, str(day), d["groups"][pt[1]], pt[0], d["apts"][a], area, floor, price, flag & 1))
     by = {}
     for f in found:
         by[f[2]] = by.get(f[2], 0) + 1
