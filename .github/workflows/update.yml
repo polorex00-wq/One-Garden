@@ -79,6 +79,12 @@ jobs:
         with:
           path: .busan-full
           key: busan-full-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: 새로 나온 단지의 공급면적 찾기 (건축물대장)
+        run: node scripts/supply.mjs
+        continue-on-error: true
+        timeout-minutes: 22
+        env:
+          SERVICE_KEY: ${{ secrets.SERVICE_KEY }}
       - name: 지역 부동산 뉴스 받아오기 (구글 뉴스)
         run: node scripts/news.mjs
         continue-on-error: true

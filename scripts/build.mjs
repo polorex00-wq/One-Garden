@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, cpSync, readdirSync, unlinkSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { loadConfig, BUSAN, short, ROOT } from './config.mjs';
+import { loadConfig, BUSAN, short, baseDong, ROOT } from './config.mjs';
 
 const cfg = loadConfig();
 // 워크플로가 '올릴지 말지' 알 수 있게 알려 줘요
@@ -63,7 +63,16 @@ for (const [file, p] of Object.entries(PAGES)) {
 
 // 그림·자료 복사
 for (const f of readdirSync(ROOT)) if (/\.(png|jpe?g|webp|gif|svg|ico)$/i.test(f)) copy(f);
-copy('data/data.json', 'data.json');
+// 진짜 공급면적(건축물대장, data/supply.json)을 거래마다 붙여요. 없는 곳은 0 이고 페이지에서 전용 평당가를 써요
+const SUP = existsSync(new URL('data/supply.json', ROOT)) ? JSON.parse(read('data/supply.json')).c : {};
+const supOf = (codes, dong, apt, area) => { for (const c of codes) { const v = SUP[`${c}|${baseDong(dong)}|${apt}`]?.a[Number(area).toFixed(2)]; if (v) return v; } return 0; };
+function withSupply(from, to, codesOf) {
+  if (!existsSync(new URL(from, ROOT))) return;
+  const d = JSON.parse(read(from)); d.U = d.D.map(r => supOf(codesOf(d.pts[r[0]][1]), d.pts[r[0]][0], d.apts[r[1]], r[2]));
+  console.log(from, '공급면적 있는 거래', d.U.filter(Boolean).length, '/', d.U.length);
+  writeFileSync(new URL(to, OUT), JSON.stringify(d));
+}
+withSupply('data/data.json', 'data.json', () => cfg.regions.map(r => r.code));
 copy('data/news.json', 'news.json');
 if (cfg.shop) copy('data/shop.json', 'shop.json');
 copy('data/h', 'h');
@@ -114,15 +123,15 @@ async function rankBox(name, oldFile, make, extra = 0) {
   await blogBox(oldFile, () => { const d = make(); return { ...d, rows: d.rows.map(({ sub, per, ...r }) => r) }; }, 616 + extra);
 }
 // 왼쪽: config.json 에 적은 동네에서 최근 한 달 동안 금액이 높은 순서로 10건 (단지마다 가장 비싼 것 하나, 해제된 거래는 빼요)
-// 전용면적 1평(3.3058㎡)당 가격
-const perPy = (price, area) => area > 0 ? `전용 평당 ${Math.round(price / (area / 3.3058)).toLocaleString('ko-KR')}만` : '';
+// 1평(3.3058㎡)당 가격: 공급면적을 알면 공급, 모르면 전용 기준
+const perPy = (price, area, sup = 0) => area > 0 ? `${sup ? '공급' : '전용'} 평당 ${Math.round(price / ((sup || area) / 3.3058)).toLocaleString('ko-KR')}만` : '';
 const eok = p => p >= 1e4 ? `${+(p / 1e4).toFixed(2)}억` : `${p.toLocaleString('ko-KR')}만`;
 await rankBox('left', 'blog-price.png', () => {
   const d = JSON.parse(read('data/data.json')), day0 = Date.parse(`${d.base}T00:00:00Z`) / 864e5, seen = new Set();
   const end = Math.floor((Date.parse(d.updated) + 9 * 3600e3) / 864e5), from = end - 29, iso = n => new Date(n * 864e5).toISOString();
   const rows = d.D.filter(r => !(r[7] & 2) && day0 + r[5] >= from).sort((a, b) => b[4] - a[4] || b[5] - a[5])
     .filter(r => { const k = `${r[0]}|${r[1]}`; return !seen.has(k) && seen.add(k); }).slice(0, 10);
-  return { top: `${names} 최근 한 달`, title: '실거래가 TOP 10', rank: true, color: BOX, rows: rows.map(r => ({ name: d.apts[r[1]], sub: `${md(iso(day0 + r[5]))} · ${Math.round(r[2])}㎡`, price: eok(r[4]), per: perPy(r[4], r[2]) })), foot: `${md(iso(end))}까지 신고분 기준 · 국토부` };
+  return { top: `${names} 최근 한 달`, title: '실거래가 TOP 10', rank: true, color: BOX, rows: rows.map(r => ({ name: d.apts[r[1]], sub: `${md(iso(day0 + r[5]))} · ${Math.round(r[2])}㎡`, price: eok(r[4]), per: perPy(r[4], r[2], supOf(cfg.regions.map(x => x.code), d.pts[r[0]][0], d.apts[r[1]], r[2])) })), foot: `${md(iso(end))}까지 신고분 기준 · 국토부` };
 });
 // 오른쪽: 부산 전체 (scripts/busan.py 가 .busan/ 에 받아 둔 자료)
 // 아직 자료가 없는 종류(활용신청 전)는 페이지와 메뉴에서 빼요
@@ -153,7 +162,7 @@ if (hasFull) {
     { kind: 'silv', file: 'silv.html', label: '분양권·입주권', title: '부산 분양권·입주권 실거래가', dirs: ['silv/'], ok: ready('silv'), what: '분양권·입주권 실거래가' },
   ];
   for (const k of KP.filter(k => k.ok)) {
-    for (const d of k.dirs) { copy(`.busan-full/${d}data.json`, `busan/full/${d}data.json`); copy(`.busan-full/${d}h`, `busan/full/${d}h`); }
+    for (const d of k.dirs) { mkdirSync(new URL(`busan/full/${d}`, OUT), { recursive: true }); if (d === 'silv/') copy(`.busan-full/${d}data.json`, `busan/full/${d}data.json`); else withSupply(`.busan-full/${d}data.json`, `busan/full/${d}data.json`, g => [BUSAN.regions[g].code]); copy(`.busan-full/${d}h`, `busan/full/${d}h`); }
     const pages = [...KP.filter(p => p.ok || existsSync(new URL(`busan/${p.file}`, OUT))).map(p => [p.label, p.file, p === k]), ['뉴스', '../news.html'], ['명함', '../card.html']];
     const c = { ...base, kind: k.kind, title: k.title, pages }, desc = `${O.name}에서 알려 드리는 부산 16개 구·군 ${k.what}. 매일 새벽 갱신.`;
     writeFileSync(new URL(`busan/${k.file}`, OUT), inject(read('index.html'), c).replaceAll('src="assets/', 'src="../assets/').replaceAll('href="assets/', 'href="../assets/')
@@ -169,7 +178,7 @@ const busan = (kind, days, head, keep = () => true) => () => {
   const rows = Object.entries(d.rows).flatMap(([gu, rs]) => rs.map(r => [...r, gu])).filter(r => r[0] >= from && keep(r))
     .sort((a, b) => b[5] - a[5] || b[0].localeCompare(a[0]))
     .filter(r => { const k = `${r[7]}|${r[1]}|${r[2]}`; return !seen.has(k) && seen.add(k); }).slice(0, 10);
-  return { ...head, rank: true, color: BOX, go: '우리 동네 순위 보기', rows: rows.map(r => ({ name: r[2], sub: `${md(r[0])} · ${Math.round(r[3])}㎡${kind === 'silv' ? ` · ${r[6].slice(0, 2)}` : ''}`, price: eok(r[5]), per: perPy(r[5], r[3]) })), foot: `${md(end)}까지 신고분 기준 · 국토부` };
+  return { ...head, rank: true, color: BOX, go: '우리 동네 순위 보기', rows: rows.map(r => ({ name: r[2], sub: `${md(r[0])} · ${Math.round(r[3])}㎡${kind === 'silv' ? ` · ${r[6].slice(0, 2)}` : ''}`, price: eok(r[5]), per: perPy(r[5], r[3], kind === 'silv' ? 0 : supOf([r[7]], r[1], r[2], r[3])) })), foot: `${md(end)}까지 신고분 기준 · 국토부` };
 };
 if (has('trade')) await rankBox('trade', 'blog-busan-trade.png', busan('trade', 7, { heading: '시세와 정보', top: '부산 아파트 최근 1주일', title: '실거래가 TOP 10' }), 80);
 if (has('rent')) await rankBox('rent', 'blog-busan-rent.png', busan('rent', 7, { top: '부산 아파트 최근 1주일', title: '전세가 TOP 10' }, r => !r[6]));
