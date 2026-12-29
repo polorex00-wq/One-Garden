@@ -3,3 +3,4 @@ _site/
 node_modules/
 .busan/
 .box-*.html
+.busan-full/

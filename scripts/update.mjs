@@ -2,9 +2,11 @@
 // GitHub Actions가 매일 새벽 실행해요. 지역은 config.json 에서 읽어요.
 // 직접 실행: SERVICE_KEY=... node scripts/update.mjs
 import { writeFileSync, readFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
-import { loadConfig, groupOf, short, baseDong, ROOT } from './config.mjs';
+import { loadConfig, BUSAN, groupOf, short, baseDong, ROOT } from './config.mjs';
 
-const cfg = loadConfig();
+// AREA=busan 이면 부산 16개 구·군을 .busan-full/ 에 모아요 (저장소에는 넣지 않고 GitHub Actions 보관함에 둬요)
+const ALL = process.env.AREA === 'busan';
+const cfg = loadConfig(ALL ? BUSAN : null);
 if (!cfg.ready) { console.log('config.json 이 아직 비어 있어서 실거래가는 건너뛰어요. (설정 도우미로 만든 config.json 을 올려 주세요)'); process.exit(0); }
 const KEY = process.env.SERVICE_KEY;
 if (!KEY) { console.log('::error::SERVICE_KEY 가 없어요. Settings → Secrets and variables → Actions 에 공공데이터포털 인증키를 SERVICE_KEY 이름으로 넣어 주세요.'); process.exit(1); }
@@ -20,9 +22,9 @@ const LIST_DAYS = 90;       // 목록에 보여 줄 기간
 const SPARK_DAYS = 365;     // 카드 속 작은 그래프 기간
 const FROM_YM = process.env.FROM_YM || '200601'; // 상세 그래프 '전체' 시작 (국토부 자료는 2006년부터)
 const CACHE_AFTER = 24;     // 이보다 오래된 달은 한 번 받아 data/cache 에 보관하고 다시 받지 않아요
-const H_FILES = 16;         // 상세 그래프 자료를 나눠 담는 파일 수 (data/h/0~15.json)
+const H_FILES = ALL ? 128 : 16;         // 상세 그래프 자료를 나눠 담는 파일 수 (data/h/0~15.json)
 
-const DATA = new URL('data/', ROOT), CACHE = new URL('cache/', DATA);
+const DATA = new URL(ALL ? '.busan-full/' : 'data/', ROOT), CACHE = new URL('cache/', DATA);
 mkdirSync(CACHE, { recursive: true });
 const pad = n => String(n).padStart(2, '0');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -80,29 +82,39 @@ async function fetchMonth1(lawd, ym) {
 const recentMonths = new Set(monthList(MONTHS));
 const full = [];
 let fresh = 0, fails = 0;
+// 보관본을 쓰는 달인지. 부산 전체는 최근 4개월만 매일 받고, 나머지는 20일에 한 번씩 돌아가며 다시 받아요
+const today = Math.floor((Date.now() + 9 * 3600e3) / 864e5);
+const useSaved = i => ALL ? i >= 4 && (today + i) % 20 !== 0 : i >= CACHE_AFTER;
+const jobs = [];
 for (const { code: lawd, name } of cfg.regions) {
-  const list = monthList();
+  const list = monthList(ALL ? MONTHS : 0);
   console.log(`${name || lawd}: ${list.length}개월`);
-  for (let i = 0; i < list.length; i++) {
-    const ym = list[i], file = new URL(`${lawd}_${ym}.json`, CACHE);
-    let items;
-    if (i >= CACHE_AFTER && existsSync(file)) items = JSON.parse(readFileSync(file, 'utf8'));
-    else {
-      try { items = await fetchMonth(lawd, ym); fresh++; }
-      catch (e) {
-        if (++fails <= 3) console.log(`::warning::${e.message}`);
-        if (fresh === 0 && fails >= 3) { console.log(`::error::국토부 자료를 받지 못했어요: ${e.message}`); process.exit(1); }
-        continue;
-      }
-      if (i >= CACHE_AFTER) writeFileSync(file, JSON.stringify(items));
-      await sleep(100);
-    }
-    for (const x of items) {
-      const dong = baseDong(x.dong);
-      const g = groupOf(cfg, lawd, dong);
-      if (g < 0) continue;
-      full.push({ ...x, dong, lawd, g, ym });
-    }
+  list.forEach((ym, i) => jobs.push({ lawd, ym, i, file: new URL(`${lawd}_${ym}.json`, CACHE) }));
+}
+async function get(j) {
+  const saved = existsSync(j.file);
+  if (saved && useSaved(j.i)) { j.items = JSON.parse(readFileSync(j.file, 'utf8')); return; }
+  if (ALL && fresh === 0 && fails >= 12) { if (saved) j.items = JSON.parse(readFileSync(j.file, 'utf8')); return; } // 연결이 막힌 날
+  try { j.items = await fetchMonth(j.lawd, j.ym); fresh++; }
+  catch (e) {
+    if (++fails <= 3) console.log(`::warning::${e.message}`);
+    if (!ALL && fresh === 0 && fails >= 3) { console.log(`::error::국토부 자료를 받지 못했어요: ${e.message}`); process.exit(1); }
+    if (ALL && saved) j.items = JSON.parse(readFileSync(j.file, 'utf8')); // 못 받은 달은 지난 자료 그대로
+    return;
+  }
+  if (ALL || j.i >= CACHE_AFTER) writeFileSync(j.file, JSON.stringify(j.items));
+  await sleep(100);
+}
+let next = 0;
+await Promise.all(Array.from({ length: ALL ? 4 : 1 }, async () => { while (next < jobs.length) await get(jobs[next++]); }));
+if (ALL && !fresh) { console.log('::error::부산 전체 자료를 새로 받지 못했어요. 지난번 자료를 그대로 써요.'); process.exit(1); }
+if (ALL && jobs.some(j => !j.items)) console.log(`::warning::빠진 달 ${jobs.filter(j => !j.items).length}개`);
+for (const { lawd, ym, items = [] } of jobs) {
+  for (const x of items) {
+    const dong = baseDong(x.dong);
+    const g = groupOf(cfg, lawd, dong);
+    if (g < 0) continue;
+    full.push({ ...x, dong, lawd, g, ym });
   }
 }
 const all = full.filter(x => recentMonths.has(x.ym));
@@ -126,7 +138,7 @@ const latest = Math.max(...all.map(x => x.day));
 const recent = all.filter(x => x.day > latest - LIST_DAYS).sort((a, b) => b.day - a.day || b.price - a.price);
 
 // ── 3. 동 좌표 (지도 이름표 자리). config.coords → 보관본 → 오픈스트리트맵 검색 순서 ──
-const COORDS = new URL('coords.json', DATA);
+const COORDS = ALL ? new URL('data/busan-coords.json', ROOT) : new URL('coords.json', DATA);
 const saved = existsSync(COORDS) ? JSON.parse(readFileSync(COORDS, 'utf8')) : {};
 const pts = [], pIdx = new Map();
 for (const x of recent) {
@@ -136,6 +148,8 @@ for (const x of recent) {
 async function geocode(lawd, dong) {
   const r = cfg.regions.find(r => r.code === lawd) || {};
   const qs = [`${r.name} ${dong}`, `${short(r.name)} ${dong}`];
+  if (/동$/.test(dong)) qs.push(`${r.name} ${dong}1가`, `${r.name} ${dong}2가`); // '토성동1가'처럼 나뉜 동
+  if (/리$/.test(dong)) qs.push(`${r.name} ${dong.split(' ').pop()}`);
   for (const q of qs) {
     try {
       const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kr&accept-language=ko&q=${encodeURIComponent(q)}`,
@@ -152,7 +166,7 @@ for (const p of pts) {
   const k = `${p[4]}|${p[0]}`;
   const c = cfg.coords[p[0]] || cfg.coords[k] || saved[k];
   if (c) { p[2] = +c[0]; p[3] = +c[1]; continue; }
-  if (geo < 80) { const g = await geocode(p[4], p[0]); geo++; if (g) { saved[k] = g; p[2] = g[0]; p[3] = g[1]; } await sleep(1100); }
+  if (geo < (ALL ? 250 : 80)) { const g = await geocode(p[4], p[0]); geo++; if (g) { saved[k] = g; p[2] = g[0]; p[3] = g[1]; } await sleep(1100); }
 }
 // 못 찾은 동은 같은 지역 이름표 근처에 둥글게 놓아요
 const known = pts.filter(p => p[2]);
@@ -196,10 +210,28 @@ for (const v of hist.values()) {
   H[keyOf(v[0])] = f;
 }
 
+// 지역별 평당 가격 흐름: 달마다 [달, 평당 가격(만원)의 가운데 값, 거래 수]. 맨 앞은 전체
+const median = v => { v.sort((a, b) => a - b); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+const flow = L => {
+  const by = new Map();
+  for (const x of L) if (!x.cancelled && !x.direct && x.area > 0) { if (!by.has(x.ym)) by.set(x.ym, []); by.get(x.ym).push(x.price / (x.area * .4)); }
+  return [...by].sort((a, b) => a[0].localeCompare(b[0])).map(([ym, v]) => [+ym, Math.round(median(v)), v.length]);
+};
+// 오르는지 내리는지: 같은 단지·같은 면적끼리만 견줘요. 신고가 끝난 최근 3개월 평균 ÷ 그 앞 3개월 평균
+const doneMonths = monthList(7).slice(1), mNew = new Set(doneMonths.slice(0, 3)), mOld = new Set(doneMonths.slice(3, 6));
+const trend = L => {
+  const by = new Map();
+  for (const x of L) if (!x.cancelled && !x.direct && (mNew.has(x.ym) || mOld.has(x.ym))) { if (!by.has(x.key)) by.set(x.key, [0, 0, 0, 0]); const v = by.get(x.key), k = mNew.has(x.ym) ? 0 : 2; v[k] += x.price; v[k + 1]++; }
+  const r = [...by.values()].filter(v => v[1] && v[3]).map(v => (v[0] / v[1]) / (v[2] / v[3]) - 1);
+  return [r.length ? Math.round(median(r) * 1000) / 10 : 0, r.length]; // [가운데 값(%), 견준 단지·면적 수]
+};
+const C = [trend(all), ...cfg.groups.map((_, g) => trend(all.filter(x => x.g === g)))];
+const F = [flow(all), ...cfg.groups.map((_, g) => flow(all.filter(x => x.g === g)))];
+
 const bd = new Date(base * 864e5);
 const out = {
   base: `${bd.getUTCFullYear()}-${pad(bd.getUTCMonth() + 1)}-${pad(bd.getUTCDate())}`, updated: new Date().toISOString(),
-  groups: cfg.groups.map(g => g.name), pts: pts.map(p => p.slice(0, 4)), apts, D, S, hf: H_FILES,
+  groups: cfg.groups.map(g => g.name), pts: pts.map(p => p.slice(0, 4)), apts, D, S, F, C, hf: H_FILES,
 };
 writeFileSync(new URL('data.json', DATA), JSON.stringify(out));
 const HDIR = new URL('h/', DATA);

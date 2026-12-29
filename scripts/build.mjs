@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, cpSync, readdirSync, unlinkSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { loadConfig, ROOT } from './config.mjs';
+import { loadConfig, BUSAN, short, ROOT } from './config.mjs';
 
 const cfg = loadConfig();
 // 워크플로가 '올릴지 말지' 알 수 있게 알려 줘요
@@ -33,7 +33,10 @@ if (site && !site.endsWith('/')) site += '/';
 // 페이지에 넣을 설정 (화면에 필요한 것만)
 const O = cfg.office;
 const client = { office: O, color: cfg.color, area: cfg.area, groups: cfg.groups.map(g => g.name), title: cfg.title, site, shop: cfg.shop };
-const inject = html => html.replace('/*CFG*/null', JSON.stringify(client).replace(/</g, '\\u003c'));
+// 부산 전체 자료(.busan-full)가 있으면 첫 페이지에도 다른 구로 넘어가는 버튼을 달아요
+const hasFull = existsSync(new URL('.busan-full/data.json', ROOT));
+if (hasFull) client.gu = BUSAN.regions.map(r => [r.code, short(r.name)]);
+const inject = (html, c = client) => html.replace('/*CFG*/null', () => JSON.stringify(c).replace(/</g, '\\u003c'));
 const names = cfg.groups.map(g => g.name).join('·');
 const PAGES = {
   'index.html': { title: cfg.title, desc: cfg.description || `${O.name}에서 알려 드리는 ${names} 아파트 실거래가와 신고가. 지도에서 바로 확인하세요. 매일 새벽 갱신.`, og: 'og.png' },
@@ -131,6 +134,21 @@ if (has('trade')) {
       if (existsSync(f)) writeFileSync(f, readFileSync(f, 'utf8').replace(new RegExp(`<a href="${page}"[^>]*>[^<]*</a>`), ''));
     }
   }
+}
+// 부산 전체 실거래가 페이지: 첫 페이지와 같은 모양에 구 버튼 16개 (자료가 있으면 예전 순위 목록 페이지를 대신해요)
+if (hasFull) {
+  const up = f => f && `../${f}`;
+  const c = { ...client, area: BUSAN.area, title: BUSAN.title, groups: BUSAN.regions.map(r => short(r.name)), codes: BUSAN.regions.map(r => r.code),
+    office: { ...O, logo: up(O.logo), photo: up(O.photo) }, shop: false, gu: null, home: names, data: 'full/',
+    pages: [has('rent') && ['전월세', 'rent.html'], has('silv') && ['분양권·입주권', 'silv.html'], ['뉴스', '../news.html'], ['명함', '../card.html']].filter(Boolean) };
+  const desc = `${O.name}에서 알려 드리는 부산 16개 구·군 아파트 실거래가, 신고가와 시세 흐름. 매일 새벽 갱신.`;
+  mkdirSync(new URL('busan/', OUT), { recursive: true });
+  copy('.busan-full/data.json', 'busan/full/data.json');
+  copy('.busan-full/h', 'busan/full/h');
+  writeFileSync(new URL('busan/index.html', OUT), inject(read('index.html'), c).replaceAll('src="assets/', 'src="../assets/').replaceAll('href="assets/', 'href="../assets/')
+    .replace('<!--META-->', [`<meta name="description" content="${attr(desc)}">`, `<meta property="og:title" content="${attr(BUSAN.title)}">`, `<meta property="og:description" content="${attr(desc)}">`,
+      site && `<meta property="og:url" content="${attr(site)}busan/">`, site && `<meta property="og:image" content="${attr(site)}og.png">`].filter(Boolean).join('\n'))
+    .replace(/<title>[^<]*<\/title>/, `<title>${attr(BUSAN.title)}</title>`));
 }
 // 부산 전체에서 최근 며칠 동안 계약된 거래를 금액이 높은 순서로 10건 (단지마다 가장 비싼 것 하나)
 const busan = (kind, days, head, keep = () => true) => () => {
