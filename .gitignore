@@ -2,3 +2,5 @@ _site/
 .og-*.html
 node_modules/
 .blogbox.html
+.busan/
+.box-*.html

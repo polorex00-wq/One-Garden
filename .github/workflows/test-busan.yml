@@ -1,0 +1,17 @@
+name: 부산 자료 시험
+on:
+  push:
+    branches: [busan-prices]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/busan.py
+        env:
+          SERVICE_KEY: ${{ secrets.SERVICE_KEY }}
+      - if: always()
+        run: ls -la .busan; for f in .busan/*.json; do echo $f; head -c 1500 $f; echo; done
