@@ -82,7 +82,7 @@ footer p{margin:0 0 6px}
     </div>
     <h1 id="h1"></h1>
     <div class="stats" id="stats"></div>
-    <p class="src" id="src">부산시·구청 공식 고시와 공고 · 매일 새벽 갱신</p>
+    <p class="src" id="src">부산시·구청 공식 고시와 공고 · 주로 매주 수요일 발표</p>
     <a class="call" id="call" href="#">상담 <span id="callNo"></span></a><a class="link2" href="busan/">부산 실거래가</a><a class="link2" href="busan/silv.html">분양권·입주권</a>
   </div>
 </header>
@@ -140,7 +140,7 @@ fetch('gosi.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   GU=Object.entries(n).sort((a,b)=>(b[0]==='동래구')-(a[0]==='동래구')||a[0].localeCompare(b[0],'ko'));
   const c=k=>A.filter(x=>x.d>=k).length;
   $('stats').innerHTML=[['최근 한 달',c(day(30))],['올해',c(day(0).slice(0,4))],['모은 공고',A.length]].map(([l,v])=>`<div class="stat"><small>${l}</small><b>${v.toLocaleString()}<span>건</span></b></div>`).join('');
-  $('asof').textContent='마지막 확인 '+dot(d.day);$('src').textContent=`부산시·구청 공식 고시와 공고 · ${dot(d.day)}까지 확인`;
+  $('asof').textContent='마지막 확인 '+dot(d.day);$('src').textContent=`주로 매주 수요일에 새 공고가 나와요 · ${dot(d.day)}까지 확인`;
   if((d.miss||[]).length)$('asof').insertAdjacentHTML('afterend',`<p>· ${d.miss.map(esc).join(', ')}는 구청 누리집 연결이 안 돼서, 지금은 부산시와 토지이음에 올라온 고시만 보여요. 매일 새벽 다시 확인해요.</p>`);
   render();
 }).catch(()=>{$('list').innerHTML='<p class="empty">공고를 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>'});
