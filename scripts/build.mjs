@@ -128,8 +128,8 @@ if (has('trade')) {
 }
 // 부산 전체에서 최근 며칠 동안 계약된 거래를 금액이 높은 순서로 10건 (단지마다 가장 비싼 것 하나)
 const eok = p => p >= 1e4 ? `${+(p / 1e4).toFixed(2)}억` : `${p.toLocaleString('ko-KR')}만`;
-// 오른쪽 칸 색: 짙은 남색 (아파트 이름은 남색, 금액은 검정)
-const NAVY = { bg: '#1D2F5C', top: '#FFD666', tit: '#fff', name: '#1D3F8F', nw: '800', price: '#111', go: '#FFD666', gotx: '#1D2F5C', line: '#1D2F5C' };
+// 오른쪽 칸 색: 짙은 남색 (아파트 이름은 검정, 금액은 남색)
+const NAVY = { bg: '#1D2F5C', top: '#FFD666', tit: '#fff', price: '#1D3F8F', go: '#FFD666', gotx: '#1D2F5C', line: '#1D2F5C' };
 const busan = (kind, days, head, keep = () => true) => () => {
   const d = JSON.parse(read(`.busan/${kind}.json`)), end = d.updated.slice(0, 10);
   const from = new Date(Date.parse(end) - (days - 1) * 864e5).toISOString().slice(0, 10), seen = new Set();
