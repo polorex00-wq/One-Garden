@@ -138,17 +138,25 @@ if (has('trade')) {
 // 부산 전체 실거래가 페이지: 첫 페이지와 같은 모양에 구 버튼 16개 (자료가 있으면 예전 순위 목록 페이지를 대신해요)
 if (hasFull) {
   const up = f => f && `../${f}`;
-  const c = { ...client, area: BUSAN.area, title: BUSAN.title, groups: BUSAN.regions.map(r => short(r.name)), codes: BUSAN.regions.map(r => r.code),
-    office: { ...O, logo: up(O.logo), photo: up(O.photo) }, shop: false, gu: null, home: names, data: 'full/',
-    pages: [has('rent') && ['전월세', 'rent.html'], has('silv') && ['분양권·입주권', 'silv.html'], ['뉴스', '../news.html'], ['명함', '../card.html']].filter(Boolean) };
-  const desc = `${O.name}에서 알려 드리는 부산 16개 구·군 아파트 실거래가, 신고가와 시세 흐름. 매일 새벽 갱신.`;
+  const base = { ...client, area: BUSAN.area, groups: BUSAN.regions.map(r => short(r.name)), codes: BUSAN.regions.map(r => r.code),
+    office: { ...O, logo: up(O.logo), photo: up(O.photo) }, shop: false, gu: null, data: 'full/' };
   mkdirSync(new URL('busan/', OUT), { recursive: true });
-  copy('.busan-full/data.json', 'busan/full/data.json');
-  copy('.busan-full/h', 'busan/full/h');
-  writeFileSync(new URL('busan/index.html', OUT), inject(read('index.html'), c).replaceAll('src="assets/', 'src="../assets/').replaceAll('href="assets/', 'href="../assets/')
-    .replace('<!--META-->', [`<meta name="description" content="${attr(desc)}">`, `<meta property="og:title" content="${attr(BUSAN.title)}">`, `<meta property="og:description" content="${attr(desc)}">`,
-      site && `<meta property="og:url" content="${attr(site)}busan/">`, site && `<meta property="og:image" content="${attr(site)}og.png">`].filter(Boolean).join('\n'))
-    .replace(/<title>[^<]*<\/title>/, `<title>${attr(BUSAN.title)}</title>`));
+  const ready = k => existsSync(new URL(`.busan-full/${k}/data.json`, ROOT));
+  // 매매, 전월세, 분양권·입주권 세 페이지가 모두 같은 모양이에요. 새 자료가 아직 없는 종류는 예전 목록 페이지를 그대로 둬요
+  const KP = [
+    { kind: 'trade', file: 'index.html', label: '매매 실거래가', title: BUSAN.title, dirs: [''], ok: true, what: '아파트 실거래가, 신고가와 시세 흐름' },
+    { kind: 'rent', file: 'rent.html', label: '전월세', title: '부산 아파트 전세·월세 실거래가', dirs: ['jeonse/', 'wolse/'], ok: ready('jeonse') && ready('wolse'), what: '아파트 전세·월세 실거래가와 전세가율' },
+    { kind: 'silv', file: 'silv.html', label: '분양권·입주권', title: '부산 분양권·입주권 실거래가', dirs: ['silv/'], ok: ready('silv'), what: '분양권·입주권 실거래가' },
+  ];
+  for (const k of KP.filter(k => k.ok)) {
+    for (const d of k.dirs) { copy(`.busan-full/${d}data.json`, `busan/full/${d}data.json`); copy(`.busan-full/${d}h`, `busan/full/${d}h`); }
+    const pages = [...KP.filter(p => p.ok || existsSync(new URL(`busan/${p.file}`, OUT))).map(p => [p.label, p.file, p === k]), ['뉴스', '../news.html'], ['명함', '../card.html']];
+    const c = { ...base, kind: k.kind, title: k.title, pages }, desc = `${O.name}에서 알려 드리는 부산 16개 구·군 ${k.what}. 매일 새벽 갱신.`;
+    writeFileSync(new URL(`busan/${k.file}`, OUT), inject(read('index.html'), c).replaceAll('src="assets/', 'src="../assets/').replaceAll('href="assets/', 'href="../assets/')
+      .replace('<!--META-->', [`<meta name="description" content="${attr(desc)}">`, `<meta property="og:title" content="${attr(k.title)}">`, `<meta property="og:description" content="${attr(desc)}">`,
+        site && `<meta property="og:url" content="${attr(site)}busan/${k.file === 'index.html' ? '' : k.file}">`, site && `<meta property="og:image" content="${attr(site)}og.png">`].filter(Boolean).join('\n'))
+      .replace(/<title>[^<]*<\/title>/, `<title>${attr(k.title)}</title>`));
+  }
 }
 // 부산 전체에서 최근 며칠 동안 계약된 거래를 금액이 높은 순서로 10건 (단지마다 가장 비싼 것 하나)
 const busan = (kind, days, head, keep = () => true) => () => {

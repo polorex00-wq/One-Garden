@@ -56,8 +56,25 @@ jobs:
           AREA: busan
           RTMS_API: https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev
           SERVICE_KEY: ${{ secrets.SERVICE_KEY }}
+      - name: 부산 전체 전세·월세 받아오기 (전월세 페이지)
+        id: rent
+        run: KIND=jeonse node scripts/update.mjs && KIND=wolse REUSE=1 node scripts/update.mjs
+        continue-on-error: true
+        timeout-minutes: 30
+        env:
+          AREA: busan
+          SERVICE_KEY: ${{ secrets.SERVICE_KEY }}
+      - name: 부산 전체 분양권·입주권 받아오기 (분양권 페이지)
+        id: silv
+        run: node scripts/update.mjs
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          AREA: busan
+          KIND: silv
+          SERVICE_KEY: ${{ secrets.SERVICE_KEY }}
       - name: 부산 전체 3년 자료 보관하기
-        if: steps.full.outcome == 'success'
+        if: steps.full.outcome == 'success' || steps.rent.outcome == 'success' || steps.silv.outcome == 'success'
         uses: actions/cache/save@v4
         with:
           path: .busan-full

@@ -6,25 +6,31 @@ import { loadConfig, BUSAN, groupOf, short, baseDong, ROOT } from './config.mjs'
 
 // AREA=busan 이면 부산 16개 구·군을 .busan-full/ 에 모아요 (저장소에는 넣지 않고 GitHub Actions 보관함에 둬요)
 const ALL = process.env.AREA === 'busan';
+// KIND: trade 매매 / jeonse 전세 / wolse 월세 / silv 분양권·입주권 (매매가 아닌 것은 부산 전체에서만 써요)
+const KIND = ALL ? process.env.KIND || 'trade' : 'trade', RENT = KIND === 'jeonse' || KIND === 'wolse';
 const cfg = loadConfig(ALL ? BUSAN : null);
 if (!cfg.ready) { console.log('config.json 이 아직 비어 있어서 실거래가는 건너뛰어요. (설정 도우미로 만든 config.json 을 올려 주세요)'); process.exit(0); }
 const KEY = process.env.SERVICE_KEY;
 if (!KEY) { console.log('::error::SERVICE_KEY 가 없어요. Settings → Secrets and variables → Actions 에 공공데이터포털 인증키를 SERVICE_KEY 이름으로 넣어 주세요.'); process.exit(1); }
 
 // 공공데이터포털 '아파트 매매 실거래가 자료'와 '…상세 자료' 중 활용신청한 쪽을 자동으로 써요
-const APIS = process.env.RTMS_API ? [process.env.RTMS_API] : [
+const APIS = KIND !== 'trade' ? [`https://apis.data.go.kr/1613000/${RENT ? 'RTMSDataSvcAptRent/getRTMSDataSvcAptRent' : 'RTMSDataSvcSilvTrade/getRTMSDataSvcSilvTrade'}`] : process.env.RTMS_API ? [process.env.RTMS_API] : [
   'https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev',
   'https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade',
 ];
 let API = APIS[0], apiFixed = APIS.length === 1;
 const MONTHS = 37;          // 전고점 계산용 약 3년
-const LIST_DAYS = 90;       // 목록에 보여 줄 기간
+const LIST_DAYS = KIND === 'silv' ? 180 : 90;       // 목록에 보여 줄 기간
 const SPARK_DAYS = 365;     // 카드 속 작은 그래프 기간
 const FROM_YM = process.env.FROM_YM || '200601'; // 상세 그래프 '전체' 시작 (국토부 자료는 2006년부터)
 const CACHE_AFTER = 24;     // 이보다 오래된 달은 한 번 받아 data/cache 에 보관하고 다시 받지 않아요
-const H_FILES = ALL ? 128 : 16;         // 상세 그래프 자료를 나눠 담는 파일 수 (data/h/0~15.json)
+const H_FILES = ALL ? (KIND === 'silv' ? 16 : 128) : 16;         // 상세 그래프 자료를 나눠 담는 파일 수 (data/h/0~15.json)
 
-const DATA = new URL(ALL ? '.busan-full/' : 'data/', ROOT), CACHE = new URL('cache/', DATA);
+const DATA = new URL(ALL ? `.busan-full/${KIND === 'trade' ? '' : `${KIND}/`}` : 'data/', ROOT);
+// 전세와 월세는 같은 자료에서 나와요. 받은 자료는 함께 쓰고, 월세는 방금 받은 것을 그대로 읽어요 (REUSE)
+const CACHE = ALL && KIND !== 'trade' ? new URL(`.busan-full/cache-${RENT ? 'rent' : 'silv'}/`, ROOT) : new URL('cache/', DATA);
+const REUSE = process.env.REUSE === '1';
+mkdirSync(DATA, { recursive: true });
 mkdirSync(CACHE, { recursive: true });
 const pad = n => String(n).padStart(2, '0');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -70,6 +76,8 @@ async function fetchMonth1(lawd, ym) {
         area: +(tag(p, 'excluUseAr') || tag(p, '전용면적')), floor: +(tag(p, 'floor') || tag(p, '층')),
         price: +(tag(p, 'dealAmount') || tag(p, '거래금액')).replace(/,/g, ''), year: +(tag(p, 'buildYear') || tag(p, '건축년도')),
         date: `${tag(p, 'dealYear') || tag(p, '년')}-${pad(tag(p, 'dealMonth') || tag(p, '월'))}-${pad(tag(p, 'dealDay') || tag(p, '일'))}`,
+        ...(RENT ? { price: +tag(p, 'deposit').replace(/,/g, ''), mon: +tag(p, 'monthlyRent').replace(/,/g, '') || 0, renew: tag(p, 'contractType') === '갱신' } : {}),
+        ...(KIND === 'silv' ? { member: tag(p, 'ownershipGbn').startsWith('입') } : {}),
         direct: (tag(p, 'dealingGbn') || tag(p, '거래유형')) === '직거래', cancelled: (tag(p, 'cdealType') || tag(p, '해제여부')) === 'O',
       });
     }
@@ -84,7 +92,7 @@ const full = [];
 let fresh = 0, fails = 0;
 // 보관본을 쓰는 달인지. 부산 전체는 최근 4개월만 매일 받고, 나머지는 20일에 한 번씩 돌아가며 다시 받아요
 const today = Math.floor((Date.now() + 9 * 3600e3) / 864e5);
-const useSaved = i => ALL ? i >= 4 && (today + i) % 20 !== 0 : i >= CACHE_AFTER;
+const useSaved = i => REUSE ? true : ALL ? i >= 4 && (today + i) % 20 !== 0 : i >= CACHE_AFTER;
 const jobs = [];
 for (const { code: lawd, name } of cfg.regions) {
   const list = monthList(ALL ? MONTHS : 0);
@@ -107,7 +115,7 @@ async function get(j) {
 }
 let next = 0;
 await Promise.all(Array.from({ length: ALL ? 4 : 1 }, async () => { while (next < jobs.length) await get(jobs[next++]); }));
-if (ALL && !fresh) { console.log('::error::부산 전체 자료를 새로 받지 못했어요. 지난번 자료를 그대로 써요.'); process.exit(1); }
+if (ALL && !fresh && !REUSE) { console.log('::error::부산 전체 자료를 새로 받지 못했어요. 지난번 자료를 그대로 써요.'); process.exit(1); }
 if (ALL && jobs.filter(j => !j.items).length > 10) { console.log(`::error::빠진 달이 ${jobs.filter(j => !j.items).length}개라서 새 자료를 쓰지 않아요.`); process.exit(1); }
 if (ALL && jobs.some(j => !j.items)) console.log(`::warning::빠진 달 ${jobs.filter(j => !j.items).length}개`);
 for (const { lawd, ym, items = [] } of jobs) {
@@ -115,6 +123,8 @@ for (const { lawd, ym, items = [] } of jobs) {
     const dong = baseDong(x.dong);
     const g = groupOf(cfg, lawd, dong);
     if (g < 0) continue;
+    if (RENT && (KIND === 'jeonse') !== !x.mon) continue;
+    if (KIND === 'wolse') { full.push({ ...x, price: x.mon, dep: x.price, dong, lawd, g, ym }); continue; } // 월세는 다달이 내는 돈을 기준으로
     full.push({ ...x, dong, lawd, g, ym });
   }
 }
@@ -182,11 +192,12 @@ writeFileSync(COORDS, JSON.stringify(saved, null, 0));
 if (geo) console.log('동 좌표 새로 찾음', geo, '곳');
 
 // ── 4. 목록 (data.json) ──
+const flagOf = x => (x.direct ? 1 : 0) + (x.cancelled ? 2 : 0) + (x.renew ? 4 : 0) + (x.member ? 8 : 0); // 직거래, 해제, 갱신 계약, 입주권
 const base = latest - LIST_DAYS + 1;
 const apts = [], aIdx = new Map();
 const D = recent.map(x => {
   if (!aIdx.has(x.apt)) { aIdx.set(x.apt, apts.length); apts.push(x.apt); }
-  return [pIdx.get(`${x.lawd}|${x.dong}`), aIdx.get(x.apt), Math.round(x.area * 100) / 100, x.floor, x.price, x.day - base, x.year, (x.direct ? 1 : 0) + (x.cancelled ? 2 : 0), x.prevMax];
+  return [pIdx.get(`${x.lawd}|${x.dong}`), aIdx.get(x.apt), Math.round(x.area * 100) / 100, x.floor, x.price, x.day - base, x.year, flagOf(x), KIND === 'wolse' ? 0 : x.prevMax, ...(KIND === 'wolse' ? [x.dep] : [])];
 });
 const keyOf = x => `${aIdx.get(x.apt)}|${pIdx.get(`${x.lawd}|${x.dong}`)}|${Math.round(x.area)}`;
 const need = new Set(recent.map(x => x.key));
@@ -207,7 +218,7 @@ const H = {}, hist = new Map();
 for (const x of full) if (need.has(x.key)) { if (!hist.has(x.key)) hist.set(x.key, []); hist.get(x.key).push(x); }
 for (const v of hist.values()) {
   const f = [v.length]; let pd = base;
-  for (const x of v) { f.push(x.day - pd, x.price, x.floor, (x.direct ? 1 : 0) + (x.cancelled ? 2 : 0)); pd = x.day; }
+  for (const x of v) { f.push(x.day - pd, x.price, x.floor, flagOf(x), ...(KIND === 'wolse' ? [x.dep] : [])); pd = x.day; }
   H[keyOf(v[0])] = f;
 }
 
@@ -215,32 +226,59 @@ for (const v of hist.values()) {
 const median = v => { v.sort((a, b) => a - b); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 const flow = L => {
   const by = new Map();
-  for (const x of L) if (!x.cancelled && !x.direct && x.area > 0) { if (!by.has(x.ym)) by.set(x.ym, []); by.get(x.ym).push(x.price / (x.area * .4)); }
+  for (const x of L) if (!x.cancelled && !x.direct && !x.renew && x.area > 0) { if (!by.has(x.ym)) by.set(x.ym, []); by.get(x.ym).push(x.price / (x.area * .4)); }
   return [...by].sort((a, b) => a[0].localeCompare(b[0])).map(([ym, v]) => [+ym, Math.round(median(v)), v.length]);
 };
 // 오르는지 내리는지: 같은 단지·같은 면적끼리만 견줘요. 신고가 끝난 최근 3개월 평균 ÷ 그 앞 3개월 평균
 const doneMonths = monthList(7).slice(1), mNew = new Set(doneMonths.slice(0, 3)), mOld = new Set(doneMonths.slice(3, 6));
 const trend = L => {
   const by = new Map();
-  for (const x of L) if (!x.cancelled && !x.direct && (mNew.has(x.ym) || mOld.has(x.ym))) { if (!by.has(x.key)) by.set(x.key, [0, 0, 0, 0]); const v = by.get(x.key), k = mNew.has(x.ym) ? 0 : 2; v[k] += x.price; v[k + 1]++; }
+  for (const x of L) if (!x.cancelled && !x.direct && !x.renew && (mNew.has(x.ym) || mOld.has(x.ym))) { if (!by.has(x.key)) by.set(x.key, [0, 0, 0, 0]); const v = by.get(x.key), k = mNew.has(x.ym) ? 0 : 2; v[k] += x.price; v[k + 1]++; }
   const r = [...by.values()].filter(v => v[1] && v[3]).map(v => (v[0] / v[1]) / (v[2] / v[3]) - 1);
   return [r.length ? Math.round(median(r) * 1000) / 10 : 0, r.length]; // [가운데 값(%), 견준 단지·면적 수]
 };
 const C = [trend(all), ...cfg.groups.map((_, g) => trend(all.filter(x => x.g === g)))];
-const F = [flow(all), ...cfg.groups.map((_, g) => flow(all.filter(x => x.g === g)))];
+// 전세가율: 같은 단지·같은 면적의 최근 3개월 새 전세 평균 ÷ 최근 6개월 매매 평균. 상세 그래프에 겹쳐 그릴 매매 월평균도 담아요
+let R, K, M;
+if (KIND === 'jeonse') {
+  const TC = new URL('.busan-full/cache/', ROOT), trade = new Map(), half = new Set(monthList(6)), q3 = new Set(monthList(3));
+  for (const { code } of cfg.regions) for (const ym of monthList(MONTHS)) {
+    const f = new URL(`${code}_${ym}.json`, TC); if (!existsSync(f)) continue;
+    for (const x of JSON.parse(readFileSync(f, 'utf8'))) if (!x.cancelled && !x.direct) {
+      const k = `${code}|${baseDong(x.dong)}|${x.apt}|${Math.round(x.area)}`; if (!need.has(k)) continue;
+      if (!trade.has(k)) trade.set(k, {}); const t = trade.get(k); (t[ym] ||= []).push(x.price);
+    }
+  }
+  const mean = v => v.reduce((a, b) => a + b, 0) / v.length, js = new Map(); K = {}; M = {};
+  for (const x of all) if (need.has(x.key) && q3.has(x.ym) && !x.cancelled && !x.renew) { if (!js.has(x.key)) js.set(x.key, { x, v: [] }); js.get(x.key).v.push(x.price); }
+  const ratios = [];
+  for (const x of new Map(recent.map(x => [x.key, x])).values()) {
+    const t = trade.get(x.key); if (!t) continue;
+    M[keyOf(x)] = Object.keys(t).sort().flatMap(ym => [+ym, Math.round(mean(t[ym]))]);
+    const v = Object.keys(t).filter(ym => half.has(ym)).flatMap(ym => t[ym]); if (!v.length) continue;
+    const m = mean(v), j = js.get(x.key); K[keyOf(x)] = Math.round(m);
+    if (j) ratios.push({ g: x.g, p: pIdx.get(`${x.lawd}|${x.dong}`), r: mean(j.v) / m });
+  }
+  const mid = L => [L.length ? Math.round(median(L.map(z => z.r)) * 1000) / 10 : 0, L.length];
+  R = { g: [mid(ratios), ...cfg.groups.map((_, g) => mid(ratios.filter(z => z.g === g)))], p: pts.map((_, i) => mid(ratios.filter(z => z.p === i))) };
+  console.log('전세가율(부산 전체)', R.g[0].join('% · 견준 단지·면적 '));
+}
+const F = KIND === 'wolse' ? [] : [flow(all), ...cfg.groups.map((_, g) => flow(all.filter(x => x.g === g)))];
 
 const bd = new Date(base * 864e5);
 const out = {
   base: `${bd.getUTCFullYear()}-${pad(bd.getUTCMonth() + 1)}-${pad(bd.getUTCDate())}`, updated: new Date().toISOString(),
-  groups: cfg.groups.map(g => g.name), pts: pts.map(p => p.slice(0, 4)), apts, D, S, F, C, hf: H_FILES,
+  groups: cfg.groups.map(g => g.name), pts: pts.map(p => p.slice(0, 4)), apts, D, S, F, C, R, K, hf: H_FILES,
 };
 writeFileSync(new URL('data.json', DATA), JSON.stringify(out));
 const HDIR = new URL('h/', DATA);
 rmSync(HDIR, { recursive: true, force: true }); mkdirSync(HDIR, { recursive: true });
 const parts = Array.from({ length: H_FILES }, () => ({}));
 for (const [k, v] of Object.entries(H)) parts[+k.split('|')[0] % H_FILES][k] = v;
-parts.forEach((p, n) => writeFileSync(new URL(`${n}.json`, HDIR), JSON.stringify({ base: out.base, H: p })));
+const mparts = M && Array.from({ length: H_FILES }, () => ({}));
+if (M) for (const [k, v] of Object.entries(M)) mparts[+k.split('|')[0] % H_FILES][k] = v;
+parts.forEach((p, n) => writeFileSync(new URL(`${n}.json`, HDIR), JSON.stringify({ base: out.base, H: p, M: mparts?.[n] })));
 console.log('목록', D.length, '건, 최신 거래일', new Date(latest * 864e5).toISOString().slice(0, 10));
 
 // 상가 실거래가 (config.json 에 "shop": true 일 때만)
-if (cfg.shop) { const { runShop } = await import('./shop.mjs'); await runShop(cfg, KEY); }
+if (cfg.shop && !ALL) { const { runShop } = await import('./shop.mjs'); await runShop(cfg, KEY); }
