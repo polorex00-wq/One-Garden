@@ -33,6 +33,13 @@ jobs:
         continue-on-error: true
         env:
           SERVICE_KEY: ${{ secrets.SERVICE_KEY }}
+      - name: 부산 전체 실거래가·전월세·분양권 받아오기 (블로그 오른쪽 칸)
+        run: python3 scripts/busan.py
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          SERVICE_KEY: ${{ secrets.SERVICE_KEY }}
+          SITE_URL: https://polorex00-wq.github.io/One-Garden/
       - name: 지역 부동산 뉴스 받아오기 (구글 뉴스)
         run: node scripts/news.mjs
         continue-on-error: true

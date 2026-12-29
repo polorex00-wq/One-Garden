@@ -81,22 +81,60 @@ for (const [type, file] of [['market', 'og.png'], ['news', 'og-news.png'], ['car
   } catch (e) { console.log(`::warning::${file} 을 만들지 못했어요 (${e.message})`); }
   unlinkSync(tmp);
 }
-// 네이버 블로그 왼쪽 칸 그림(blog-price.png). 실패하면 지금 올라가 있는 그림을 그대로 써요
-if (existsSync(new URL('data/data.json', ROOT))) {
-  const png = new URL('blog-price.png', OUT), tmp = new URL('.blogbox.html', ROOT);
-  const d = { ...JSON.parse(read('data/data.json')), title: `${names} 아파트` };
-  writeFileSync(tmp, read('scripts/blogbox.html').replace('/*DATA*/null', () => JSON.stringify(d).replace(/</g, '\\u003c')));
+// 네이버 블로그 옆 칸 그림. 만들지 못하면 지금 올라가 있는 그림을 그대로 써요
+const won = p => { const e = Math.floor(p / 1e4), m = p % 1e4; return e ? `${e}억${m ? ' ' + m.toLocaleString('ko-KR') : ''}` : `${m.toLocaleString('ko-KR')}만`; };
+const md = iso => `${+iso.slice(5, 7)}.${+iso.slice(8, 10)}`;
+// 같은 단지·같은 면적은 가장 최근 것만, 모두 4건
+const pick = (rows, key) => { const seen = new Set(); return rows.filter(r => !seen.has(key(r)) && seen.add(key(r))).slice(0, 4); };
+async function blogBox(file, make, height = 616) {
+  const png = new URL(file, OUT), tmp = new URL(`.box-${file}.html`, ROOT);
   try {
+    const d = make();
+    if (!d.rows.length) throw new Error('거래 자료가 없어요');
     if (!chrome) throw new Error('크롬이 없어요');
+    writeFileSync(tmp, read('scripts/blogbox.html').replace('/*DATA*/null', () => JSON.stringify(d).replace(/</g, '\\u003c')));
     execFileSync(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
-      '--window-size=340,616', '--virtual-time-budget=15000', '--run-all-compositor-stages-before-draw',
+      `--window-size=340,${height}`, '--virtual-time-budget=15000', '--run-all-compositor-stages-before-draw',
       `--screenshot=${fileURLToPath(png)}`, tmp.href], { stdio: 'ignore', timeout: 90000 });
     if (!existsSync(png)) throw new Error('그림이 저장되지 않았어요');
-    console.log('blog-price.png 만들었어요');
+    console.log(`${file} 만들었어요`, JSON.stringify(d.rows));
   } catch (e) {
-    console.log(`::warning::blog-price.png 을 만들지 못했어요 (${e.message})`);
-    try { const r = await fetch(site + 'blog-price.png'); if (r.ok) writeFileSync(png, Buffer.from(await r.arrayBuffer())); } catch {}
+    console.log(`::warning::${file} 을 만들지 못했어요 (${e.message})`);
+    try { const r = await fetch(site + file); if (r.ok) writeFileSync(png, Buffer.from(await r.arrayBuffer())); } catch {}
   }
-  unlinkSync(tmp);
+  if (existsSync(tmp)) unlinkSync(tmp);
 }
+// 왼쪽: config.json 에 적은 동네의 실거래가 (해제된 거래는 빼요)
+await blogBox('blog-price.png', () => {
+  const d = JSON.parse(read('data/data.json')), day0 = Date.parse(`${d.base}T00:00:00Z`);
+  const rows = pick(d.D.filter(r => !(r[7] & 2)), r => `${r[0]}|${r[1]}|${Math.round(r[2])}`).map(([, ap, area, , price, day, , , prev]) => ({
+    name: d.apts[ap], sub: `${md(new Date(day0 + day * 864e5).toISOString())} · ${Math.round(area)}㎡`, price: won(price), hot: prev && price > prev }));
+  return { top: `${names} 아파트`, title: '최근 실거래가', rows, foot: `${md(new Date(Date.parse(d.updated) + 9 * 3600e3).toISOString())} 갱신 · 국토교통부` };
+});
+// 오른쪽: 부산 전체 (scripts/busan.py 가 .busan/ 에 받아 둔 자료)
+// 아직 자료가 없는 종류(활용신청 전)는 페이지와 메뉴에서 빼요
+const KIND_PAGE = { trade: 'index.html', rent: 'rent.html', silv: 'silv.html' };
+const has = k => existsSync(new URL(`.busan/${k}.json`, ROOT));
+if (has('trade')) {
+  copy('busan');
+  copy('.busan', 'busan/data');
+  for (const [k, page] of Object.entries(KIND_PAGE)) if (!has(k)) {
+    rmSync(new URL(`busan/${page}`, OUT));
+    for (const other of Object.values(KIND_PAGE)) {
+      const f = new URL(`busan/${other}`, OUT);
+      if (existsSync(f)) writeFileSync(f, readFileSync(f, 'utf8').replace(new RegExp(`<a href="${page}"[^>]*>[^<]*</a>`), ''));
+    }
+  }
+}
+const GU = { 26110: '중구', 26140: '서구', 26170: '동구', 26200: '영도구', 26230: '부산진구', 26260: '동래구', 26290: '남구', 26320: '북구',
+  26350: '해운대구', 26380: '사하구', 26410: '금정구', 26440: '강서구', 26470: '연제구', 26500: '수영구', 26530: '사상구', 26710: '기장군' };
+const busan = (kind, head, sub, price) => () => {
+  const d = JSON.parse(read(`.busan/${kind}.json`));
+  // 가장 최근 계약일부터, 같은 날이면 금액이 높은 순서
+  const all = Object.entries(d.rows).flatMap(([gu, rs]) => rs.map(r => [...r, GU[gu]])).sort((a, b) => b[0].localeCompare(a[0]) || b[5] - a[5]);
+  return { ...head, rows: pick(all, r => `${r[7]}|${r[2]}|${Math.round(r[3])}`).map(r => ({ name: r[2], sub: sub(r), price: price(r) })), foot: `${md(d.updated)} 갱신 · 국토교통부` };
+};
+if (has('trade')) await blogBox('blog-busan-trade.png', busan('trade', { heading: '시세와 정보', top: '부산 아파트', title: '최근 실거래가' }, r => `${r[7]} ${Math.round(r[3])}㎡`, r => won(r[5])), 696);
+if (has('rent')) await blogBox('blog-busan-rent.png', busan('rent', { top: '부산 아파트', title: '최근 전월세' }, r => `${r[7]} ${r[6] ? '월세' : '전세'}`, r => r[6] ? `${won(r[5]).replace(/만$/, '')}/${r[6].toLocaleString('ko-KR')}` : won(r[5])));
+if (has('silv')) await blogBox('blog-busan-silv.png', busan('silv', { top: '부산', title: '분양권·입주권' }, r => `${r[7]} ${r[6]}`, r => won(r[5])));
 console.log('완성:', site || '(주소는 GitHub에서 정해져요)');
