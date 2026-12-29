@@ -81,4 +81,22 @@ for (const [type, file] of [['market', 'og.png'], ['news', 'og-news.png'], ['car
   } catch (e) { console.log(`::warning::${file} 을 만들지 못했어요 (${e.message})`); }
   unlinkSync(tmp);
 }
+// 네이버 블로그 왼쪽 칸 그림(blog-price.png). 실패하면 지금 올라가 있는 그림을 그대로 써요
+if (existsSync(new URL('data/data.json', ROOT))) {
+  const png = new URL('blog-price.png', OUT), tmp = new URL('.blogbox.html', ROOT);
+  const d = { ...JSON.parse(read('data/data.json')), title: `${names} 아파트` };
+  writeFileSync(tmp, read('scripts/blogbox.html').replace('/*DATA*/null', () => JSON.stringify(d).replace(/</g, '\\u003c')));
+  try {
+    if (!chrome) throw new Error('크롬이 없어요');
+    execFileSync(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
+      '--window-size=340,616', '--virtual-time-budget=15000', '--run-all-compositor-stages-before-draw',
+      `--screenshot=${fileURLToPath(png)}`, tmp.href], { stdio: 'ignore', timeout: 90000 });
+    if (!existsSync(png)) throw new Error('그림이 저장되지 않았어요');
+    console.log('blog-price.png 만들었어요');
+  } catch (e) {
+    console.log(`::warning::blog-price.png 을 만들지 못했어요 (${e.message})`);
+    try { const r = await fetch(site + 'blog-price.png'); if (r.ok) writeFileSync(png, Buffer.from(await r.arrayBuffer())); } catch {}
+  }
+  unlinkSync(tmp);
+}
 console.log('완성:', site || '(주소는 GitHub에서 정해져요)');
