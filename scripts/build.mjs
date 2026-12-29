@@ -101,6 +101,8 @@ async function blogBox(file, make, height = 616) {
   }
   if (existsSync(tmp)) unlinkSync(tmp);
 }
+// 블로그 칸 색: 짙은 남색 (아파트 이름은 검정, 금액은 남색)
+const NAVY = { bg: '#1D2F5C', top: '#FFD666', tit: '#fff', price: '#1D3F8F', go: '#FFD666', gotx: '#1D2F5C', line: '#1D2F5C' };
 // 왼쪽: config.json 에 적은 동네에서 최근 한 달 동안 금액이 높은 순서로 10건 (단지마다 가장 비싼 것 하나, 해제된 거래는 빼요)
 const eok = p => p >= 1e4 ? `${+(p / 1e4).toFixed(2)}억` : `${p.toLocaleString('ko-KR')}만`;
 await blogBox('blog-price.png', () => {
@@ -108,7 +110,7 @@ await blogBox('blog-price.png', () => {
   const end = Math.floor((Date.parse(d.updated) + 9 * 3600e3) / 864e5), from = end - 29, iso = n => new Date(n * 864e5).toISOString();
   const rows = d.D.filter(r => !(r[7] & 2) && day0 + r[5] >= from).sort((a, b) => b[4] - a[4] || b[5] - a[5])
     .filter(r => { const k = `${r[0]}|${r[1]}`; return !seen.has(k) && seen.add(k); }).slice(0, 10);
-  return { top: `${names} 최근 한 달`, title: '실거래가 TOP 10', rank: true, rows: rows.map(r => ({ name: d.apts[r[1]], price: eok(r[4]) })), foot: `${md(iso(from))}~${md(iso(end))} 계약 · 국토교통부` };
+  return { top: `${names} 최근 한 달`, title: '실거래가 TOP 10', rank: true, color: NAVY, rows: rows.map(r => ({ name: d.apts[r[1]], price: eok(r[4]) })), foot: `${md(iso(from))}~${md(iso(end))} 계약 · 국토교통부` };
 });
 // 오른쪽: 부산 전체 (scripts/busan.py 가 .busan/ 에 받아 둔 자료)
 // 아직 자료가 없는 종류(활용신청 전)는 페이지와 메뉴에서 빼요
@@ -126,8 +128,6 @@ if (has('trade')) {
   }
 }
 // 부산 전체에서 최근 며칠 동안 계약된 거래를 금액이 높은 순서로 10건 (단지마다 가장 비싼 것 하나)
-// 오른쪽 칸 색: 짙은 남색 (아파트 이름은 검정, 금액은 남색)
-const NAVY = { bg: '#1D2F5C', top: '#FFD666', tit: '#fff', price: '#1D3F8F', go: '#FFD666', gotx: '#1D2F5C', line: '#1D2F5C' };
 const busan = (kind, days, head, keep = () => true) => () => {
   const d = JSON.parse(read(`.busan/${kind}.json`)), end = d.updated.slice(0, 10);
   const from = new Date(Date.parse(end) - (days - 1) * 864e5).toISOString().slice(0, 10), seen = new Set();
