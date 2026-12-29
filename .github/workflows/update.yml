@@ -82,6 +82,9 @@ jobs:
       - name: 지역 부동산 뉴스 받아오기 (구글 뉴스)
         run: node scripts/news.mjs
         continue-on-error: true
+      - name: 블로그용 부산 구별 요약표 만들기 (data/summary)
+        run: python3 scripts/summary.py
+        continue-on-error: true
       - name: 받은 자료 저장
         run: |
           git config user.name "github-actions[bot]"
