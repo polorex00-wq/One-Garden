@@ -1,6 +1,10 @@
-const g=async(u,o)=>{try{const r=await fetch(u,{signal:AbortSignal.timeout(20000),...o});const b=Buffer.from(await r.arrayBuffer());return r.status+' '+new TextDecoder(/euc-kr/i.test((r.headers.get('content-type')||'')+b.toString('latin1',0,3000))?'euc-kr':'utf-8').decode(b)}catch(e){return 'ERR '+(e.cause?.code||e.message)}};
-const hosts=['eminwon.dongnae.go.kr'];
-for(const h of hosts){console.log('===== robots',(await g(`https://${h}/robots.txt`)).slice(0,300));
-const t=await g(`https://${h}/emwp/jsp/ofr/OfrNotAncmtLSub.jsp?not_ancmt_se_code=01,04,05&list_gubun=&nodate_recent_mm=12`);console.log('===== list',t.length,t.replace(/\s+/g,' ').slice(0,9000));
-const b=new URLSearchParams({pageIndex:'1',jndinm:'OfrNotAncmtEJB',context:'NTIS',method:'selectListOfrNotAncmt',methodnm:'selectListOfrNotAncmtHomepage',not_ancmt_mgt_no:'',homepage_pbs_yn:'Y',subCheck:'Y',ofr_pageSize:'10',not_ancmt_se_code:'01,04,05',title:'재개발',cha_dep_code_nm:'',initValue:'Y',countYn:'Y',list_gubun:'A',not_ancmt_sj:'재개발'});
-const q=await g(`https://${h}/emwp/gov/mogaha/ntis/web/ofr/action/OfrAction.do`,{method:'POST',body:b});console.log('===== search',q.length,q.replace(/\s+/g,' ').slice(0,9000))}
+const g=async(u,o)=>{for(let i=0;i<2;i++)try{const r=await fetch(u,{signal:AbortSignal.timeout(12000),...o});const b=Buffer.from(await r.arrayBuffer());return r.status+' '+new TextDecoder(/euc-kr/i.test((r.headers.get('content-type')||'')+b.toString('latin1',0,3000))?'euc-kr':'utf-8').decode(b)}catch(e){if(i)return 'ERR '+(e.cause?.code||e.message)}};
+const tx=s=>s.replace(/<!--[\s\S]*?-->/g,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+const H=['dongnae','bsjunggu','bsseogu','bsdonggu','yeongdo','busanjin','bsnamgu','bsbukgu','haeundae','saha','geumjeong','bsgangseo','yeonje','suyeong','sasang','gijang'];
+const out=await Promise.all(H.map(async h=>{const U=`https://eminwon.${h}.go.kr/emwp/gov/mogaha/ntis/web/ofr/action/OfrAction.do`;
+const robots=(await g(`https://eminwon.${h}.go.kr/robots.txt`)).slice(0,120).replace(/\s+/g,' ');
+const b=p=>new URLSearchParams({pageIndex:p,jndinm:'OfrNotAncmtEJB',context:'NTIS',method:'selectListOfrNotAncmt',methodnm:'selectListOfrNotAncmtHomepage',not_ancmt_mgt_no:'',homepage_pbs_yn:'Y',subCheck:'Y',ofr_pageSize:'100',not_ancmt_se_code:'01,02,03,04,05',title:'고시공고',cha_dep_code_nm:'',initValue:'Y',countYn:'Y',list_gubun:'A',not_ancmt_sj:'재개발',Key:'B_Subject',temp:'재개발'});
+const t=await g(U,{method:'POST',body:b('1')});const rows=[...t.matchAll(/<tr[\s\S]*?<\/tr>/gi)].map(m=>m[0]).filter(r=>/searchDetail\(/.test(r));
+let d='';if(h==='dongnae'&&rows.length){const id=rows[0].match(/searchDetail\('?(\w+)/)[1];const q=await g(`${U}?jndinm=OfrNotAncmtEJB&context=NTIS&method=selectOfrNotAncmt&methodnm=selectOfrNotAncmtRegst&homepage_pbs_yn=Y&subCheck=Y&not_ancmt_mgt_no=${id}`);d='\n원본행 '+rows[0].replace(/\s+/g,' ').slice(0,900)+'\n상세 '+q.slice(0,4)+tx(q.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi,'')).slice(0,700)}
+return `===== ${h} | ${t.slice(0,40).replace(/\s+/g,' ')} | ${rows.length}행 | ${(tx(t).match(/(총|전체)[^가-힣]{0,20}건?/)||[''])[0]} | robots ${robots}\n`+(h==='dongnae'?rows.slice(0,30):rows.slice(0,3)).map(r=>tx(r).slice(0,170)).join('\n')+d}));
+console.log(out.join('\n'));
