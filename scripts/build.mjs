@@ -45,6 +45,7 @@ const PAGES = {
   'card.html': { title: `${O.name}${O.ceo ? ` · ${O.ceo} 대표` : ''}`, desc: `오늘의 ${cfg.area} 신고가와 부동산 뉴스가 매일 새로 담기는 명함이에요. 눌러서 뒤집어 보세요.`, og: 'og-card.png' },
 };
 if (existsSync(new URL('data/gosi.json', ROOT))) PAGES['gosi.html'] = { title: '부산 재개발·재건축 고시공고', desc: `${O.name}에서 부산시와 구청의 재개발·재건축 고시와 공고를 구역별로 모아 드려요. 매주 수요일 새 공고.`, og: 'og-news.png' };
+if (existsSync(new URL('data/zones.json', ROOT)) && existsSync(new URL('assets/zone-shapes.json', ROOT))) PAGES['zone-map.html'] = { title: '동래구 재개발·재건축 지도', desc: `${O.name}에서 동래구 재개발·재건축 구역의 위치와 진행 단계를 지도로 보여 드려요.`, og: 'og-news.png' };
 if (cfg.shop) PAGES['shop.html'] = { title: `${cfg.area} 상가 실거래가`, desc: `${O.name}에서 알려 드리는 ${names} 상가·사무실·건물 매매 실거래가. 매일 새벽 갱신.`, og: 'og.png' };
 for (const [file, p] of Object.entries(PAGES)) {
   const url = site + (file === 'index.html' ? '' : file);
@@ -89,6 +90,16 @@ if (PAGES['gosi.html']) {
   }
   console.log('고시공고', d.items.length, '건, 구역 있음', d.items.filter(x => x.z).length, ', 구 모름', d.items.filter(x => !x.g.length).length);
   writeFileSync(new URL('gosi.json', OUT), JSON.stringify({ day: d.day, miss: d.done ? GU.filter(g => !d.done[g]) : [], items: d.items }));
+}
+// 재개발·재건축 지도: 부산시 자료(단계)에 고시 도면으로 그린 테두리(assets/zone-shapes.json)와 고시공고 건수를 붙여요. 지금은 동래구만
+if (PAGES['zone-map.html']) {
+  const d = JSON.parse(read('data/zones.json')), sh = JSON.parse(read('assets/zone-shapes.json')), cnt = {};
+  if (existsSync(new URL('gosi.json', OUT))) for (const x of JSON.parse(readFileSync(new URL('gosi.json', OUT), 'utf8')).items) if (x.g.includes('동래구') && x.z) cnt[x.z] = (cnt[x.z] || 0) + 1;
+  const DN = /^(낙민|신낙민|동래역|동서산장|명륜|명보|명서|명안|명장|복산|사직|수안|안락|온천|여고북로)/;
+  const items = d.items.filter(x => DN.test(x.n) || /동래구/.test(x.l)).map(x => { const s = sh[`${x.n} ${x.k}`], g = /재개발|재건축/.test(x.k) && !/소규모/.test(x.k) && cnt[x.n] ? x.n : ''; return { ...x, gu: '동래구', ...(s ? { p: s.p, src: s.src, at: s.at } : {}), ...(g ? { g, gn: cnt[g] } : {}) }; })
+    .sort((a, b) => !a.p - !b.p || a.n.localeCompare(b.n, 'ko', { numeric: true }));
+  console.log('구역 지도', items.length, '곳, 테두리', items.filter(x => x.p).length);
+  writeFileSync(new URL('zones.json', OUT), JSON.stringify({ day: d.day, items }));
 }
 // 그림·자료 복사
 for (const f of readdirSync(ROOT)) if (/\.(png|jpe?g|webp|gif|svg|ico)$/i.test(f)) copy(f);
