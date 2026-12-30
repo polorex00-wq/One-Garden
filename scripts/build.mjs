@@ -144,12 +144,11 @@ async function blogBox(file, make, height = 616, tpl = 'scripts/blogbox.html') {
 }
 // 블로그 칸 색: 벽돌 주황 (아파트 이름은 검정, 금액은 주황)
 const BOX = { bg: '#C4532A', top: '#FFE6D2', tit: '#fff', price: '#B5441C', go: '#C4532A', gotx: '#fff', line: '#C4532A' };
-// 큰 칸(날짜·면적 있음, blog10-*.png)과, 블로그 코드를 바꾸기 전까지 쓰는 예전 크기 그림을 같이 만들어요
-async function rankBox(name, oldFile, make, extra = 0) {
-  await blogBox(`blog11-${name}.png`, make, 1076 + extra); // 전용 평당가 줄까지 있는 칸
-  const two = () => { const d = make(); return { ...d, rows: d.rows.map(({ per, ...r }) => r) }; };
-  await blogBox(`blog10-${name}.png`, two, 836 + extra);
-  await blogBox(oldFile, () => { const d = make(); return { ...d, rows: d.rows.map(({ sub, per, ...r }) => r) }; }, 616 + extra);
+// 블로그 칸 그림(blog11-*.png)을 만들고, 같은 순위를 핸드폰용 페이지(top.html)에도 써요
+const TOPS = {};
+async function rankBox(name, make, extra = 0) {
+  await blogBox(`blog11-${name}.png`, make, 1076 + extra);
+  try { const d = make(); if (d.rows.length) TOPS[name] = d; } catch {}
 }
 // 배너 바로 밑 양쪽 버튼: 부동산 세금(왼쪽 맨 위), 재개발 소식(오른쪽 맨 위, 새 공고 수는 매일 바뀌어요)
 await blogBox('top-tax.png', () => ({ img: 'assets/top-tax.png', text: '살 때 · 팔 때 미리 보기 ›' }), 272, 'scripts/topbox.html');
@@ -162,7 +161,7 @@ if (PAGES['gosi.html']) await blogBox('top-news.png', () => {
 // 1평(3.3058㎡)당 가격: 공급면적을 알면 공급, 모르면 전용 기준
 const perPy = (price, area, sup = 0) => area > 0 ? `${sup ? '공급' : '전용'} 평당 ${Math.round(price / ((sup || area) / 3.3058)).toLocaleString('ko-KR')}만` : '';
 const eok = p => p >= 1e4 ? `${+(p / 1e4).toFixed(2)}억` : `${p.toLocaleString('ko-KR')}만`;
-await rankBox('left', 'blog-price.png', () => {
+await rankBox('left', () => {
   const d = JSON.parse(read('data/data.json')), day0 = Date.parse(`${d.base}T00:00:00Z`) / 864e5, seen = new Set();
   const end = Math.floor((Date.parse(d.updated) + 9 * 3600e3) / 864e5), from = end - 29, iso = n => new Date(n * 864e5).toISOString();
   const rows = d.D.filter(r => !(r[7] & 2) && day0 + r[5] >= from).sort((a, b) => b[4] - a[4] || b[5] - a[5])
@@ -216,7 +215,14 @@ const busan = (kind, days, head, keep = () => true) => () => {
     .filter(r => { const k = `${r[7]}|${r[1]}|${r[2]}`; return !seen.has(k) && seen.add(k); }).slice(0, 10);
   return { ...head, rank: true, color: BOX, go: '우리 동네 순위 보기', rows: rows.map(r => ({ name: r[2], sub: `${md(r[0])} · ${Math.round(r[3])}㎡${kind === 'silv' ? ` · ${r[6].slice(0, 2)}` : ''}`, price: eok(r[5]), per: perPy(r[5], r[3], kind === 'silv' ? 0 : supOf([r[7]], r[1], r[2], r[3])) })), foot: `${md(end)}까지 신고분 기준 · 국토부` };
 };
-if (has('trade')) await rankBox('trade', 'blog-busan-trade.png', busan('trade', 7, { heading: '시세와 정보', top: '부산 아파트 최근 1주일', title: '실거래가 TOP 10' }), 80);
-if (has('rent')) await rankBox('rent', 'blog-busan-rent.png', busan('rent', 7, { top: '부산 아파트 최근 1주일', title: '전세가 TOP 10' }, r => !r[6]));
-if (has('silv')) await rankBox('silv', 'blog-busan-silv.png', busan('silv', 30, { top: '부산 최근 한 달', title: '분양·입주권 TOP 10' }));
+if (has('trade')) await rankBox('trade', busan('trade', 7, { heading: '시세와 정보', top: '부산 아파트 최근 1주일', title: '실거래가 TOP 10' }), 80);
+if (has('rent')) await rankBox('rent', busan('rent', 7, { top: '부산 아파트 최근 1주일', title: '전세가 TOP 10' }, r => !r[6]));
+if (has('silv')) await rankBox('silv', busan('silv', 30, { top: '부산 최근 한 달', title: '분양·입주권 TOP 10' }));
+// 핸드폰용 순위 페이지: 네이버 블로그 앱에는 옆 칸이 안 보여서, 글에 링크로 걸어요
+{
+  const T = [['trade', '실거래가', 'busan/', '우리 동네 실거래가 보기'], ['rent', '전세가', 'busan/rent.html', '우리 동네 전월세 보기'], ['silv', '분양·입주권', 'busan/silv.html', '분양권·입주권 더 보기'], ['left', names, './', `${names} 실거래가 더 보기`]]
+    .filter(([k]) => TOPS[k]).map(([key, tab, link, go]) => { const { top, title, foot, rows } = TOPS[key]; return { key, tab, link, go, top, title, foot, rows }; });
+  if (T.length) writeFileSync(new URL('top.html', OUT), inject(read('top.html')).replace('/*TOP*/null', () => JSON.stringify(T).replace(/</g, '\\u003c'))
+    .replace('<!--META-->', ['<meta name="description" content="부산 아파트 실거래가, 전세가, 분양권 순위를 매일 새벽 새로 보여 드려요.">', '<meta property="og:title" content="오늘의 부산 아파트 순위 TOP 10">', '<meta property="og:description" content="실거래가 · 전세가 · 분양권·입주권, 매일 새벽 갱신">', site && `<meta property="og:image" content="${attr(site)}og.png">`].filter(Boolean).join('\n')));
+}
 console.log('완성:', site || '(주소는 GitHub에서 정해져요)');

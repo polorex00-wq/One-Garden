@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오늘의 부산 아파트 순위</title>
+<!--META-->
+<meta name="theme-color" content="#C4532A">
+<link rel="icon" href="data:,">
+<script src="assets/theme.js"></script>
+<script>window.CFG=/*CFG*/null;window.TOP=/*TOP*/null</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:light dark;--pink:#C4532A;--on:#fff}:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px}
+header{background:var(--pink);color:var(--on);padding:18px 0 16px}
+header p{margin:0;font-size:14px;opacity:.95}h1{margin:4px 0 0;font-size:25px;line-height:1.25;letter-spacing:-.02em}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0}
+nav .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+nav button{font:inherit;font-weight:700;font-size:15px;letter-spacing:-.03em;min-height:46px;padding:0 2px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer}
+nav button[aria-selected=true]{background:var(--pink);border-color:var(--pink);color:var(--on)}
+h2{font-size:20px;margin:18px 2px 2px;letter-spacing:-.02em}.sub{margin:0 2px 10px;font-size:14px;color:var(--mute)}
+ol{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden}
+li{display:grid;grid-template-columns:30px 1fr auto;gap:0 10px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}li:first-child{border:0}
+li em{grid-row:1/3;font-style:normal;font-weight:800;width:30px;height:30px;line-height:30px;border-radius:50%;text-align:center;color:var(--mute)}
+li:nth-child(1) em{background:#e0b23c;color:#fff}li:nth-child(2) em{background:#a0a7a3;color:#fff}li:nth-child(3) em{background:#bd8556;color:#fff}
+li b{font-size:16.5px;letter-spacing:-.03em;line-height:1.35;word-break:break-all}li strong{text-align:right;font-size:18px;color:var(--pink2);white-space:nowrap}
+li span{font-size:14px;color:var(--mute)}li span:last-child{letter-spacing:-.03em;text-align:right;white-space:nowrap}
+.go{display:flex;align-items:center;justify-content:center;min-height:52px;margin:12px 0 0;border-radius:14px;background:var(--pink);color:var(--on);font-weight:700;font-size:17px;text-decoration:none}
+.more{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:22px 0}
+.more a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font-weight:700;text-decoration:none}
+footer{padding:4px 2px 36px;font-size:13px;color:var(--mute)}footer p{margin:0 0 4px}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><p id="o"></p><h1>오늘의 부산 아파트 순위</h1></div></header>
+<nav><div class="wrap" role="tablist" id="tabs"></div></nav>
+<main class="wrap">
+  <h2 id="t"></h2><p class="sub" id="s"></p><ol id="l"></ol><a class="go" id="go"></a>
+  <div class="more"><a href="gosi.html">재개발 고시·공고</a><a id="tel">전화 상담</a></div>
+</main>
+<footer><div class="wrap"><p>국토교통부 실거래가 공개자료를 매일 새벽 새로 받아요. 신고가 늦으면 순위가 나중에 바뀔 수 있어요.</p><p id="f"></p></div></footer>
+<script>
+T.boot(CFG=>{
+const $=id=>document.getElementById(id),esc=T.esc,O=CFG.office,K=TOP;
+$('o').textContent=O.name;$('f').textContent=[O.name,O.ceo&&'대표 '+O.ceo,O.regNo&&'등록번호 '+O.regNo,O.address].filter(Boolean).join(' · ');
+const ph=O.phone||O.mobile;if(ph)$('tel').href='tel:'+ph.replace(/\D/g,'');else $('tel').remove();
+const show=(k,push)=>{const d=K.find(x=>x.key===k)||K[0];
+  [...$('tabs').children].forEach(b=>b.setAttribute('aria-selected',b.dataset.k===d.key));
+  $('t').textContent=d.title;$('s').textContent=`${d.top} · ${d.foot}`;
+  $('l').innerHTML=d.rows.map((r,i)=>`<li><em>${i+1}</em><b>${esc(r.name)}</b><strong>${esc(r.price)}</strong><span>${esc(r.sub)}</span><span>${esc(r.per||'')}</span></li>`).join('');
+  $('go').href=d.link;$('go').textContent=d.go;if(push)history.replaceState(null,'','#'+d.key)};
+$('tabs').innerHTML=K.map(d=>`<button type="button" role="tab" data-k="${d.key}">${esc(d.tab)}</button>`).join('');
+$('tabs').style.gridTemplateColumns=`repeat(${K.length},1fr)`;
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.k,1)};
+addEventListener('hashchange',()=>show(location.hash.slice(1)));show(location.hash.slice(1));
+});
+</script>
+</body>
+</html>
