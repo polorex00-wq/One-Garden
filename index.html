@@ -315,17 +315,18 @@ function render(){
   stats();if(flow.at!==st.reg||flow.w!==innerWidth){flow.at=st.reg;flow.w=innerWidth;flow()}
   const b=base(),nAll=b.filter(x=>!x.cx).length,nHot=b.filter(x=>x.hot).length;
   const PT=$('period').selectedOptions[0].text;
-  $('mAll').innerHTML=`<small>${PT}</small>${WORD} ${nAll.toLocaleString('ko-KR')}건`;$('mHot').innerHTML=`<small>${PT}</small>신고가 ${nHot.toLocaleString('ko-KR')}건`;$('mTop').innerHTML=`<small>${PT}</small>🏆 가격 순위 TOP 10`;
+  $('mAll').innerHTML=`<small>${PT}</small>${WORD} ${nAll.toLocaleString('ko-KR')}건`;$('mHot').innerHTML=`<small>${PT}</small>신고가 ${nHot.toLocaleString('ko-KR')}건`;$('mTop').innerHTML=`<small>${PT}</small>🏆 ${SILV?'평당가':'가격'} 순위 TOP 10`;
   $('mHot').hidden=WOL||SILV;$('mHot').parentNode.classList.toggle('three',!(WOL||SILV));
   $('mAll').setAttribute('aria-pressed',!st.hot&&!st.top);$('mHot').setAttribute('aria-pressed',st.hot);$('mTop').setAttribute('aria-pressed',st.top);
   drawMap(b);
   let L=b.filter(x=>(!st.hot||x.hot)&&(st.dong<0||x.dg==st.dong));
   L.sort((a,c)=>c.day-a.day||c.price-a.price);
-  if(st.top){ // 금액이 높은 순서로 10건, 단지마다 가장 비싼 것 하나
-    const seen=new Set();L=L.filter(x=>!x.cx&&x.day>DB.today-st.period).sort((a,c)=>c.price-a.price||c.day-a.day).filter(x=>{const k=x.dg+'|'+x.ap;return!seen.has(k)&&seen.add(k)}).slice(0,10);
+  if(st.top){ // 금액(분양권·입주권은 전용 평당가)이 높은 순서로 10건, 단지마다 하나
+    const rv=x=>SILV?(x.area?x.price/x.area:0):x.price;
+    const seen=new Set();L=L.filter(x=>!x.cx&&x.day>DB.today-st.period).sort((a,c)=>rv(c)-rv(a)||c.day-a.day).filter(x=>{const k=x.dg+'|'+x.ap;return!seen.has(k)&&seen.add(k)}).slice(0,10);
   }
   if(!L.length){$('list').innerHTML='<p class="empty">조건에 맞는 거래가 없어요.</p>';return}
-  if(st.top){$('list').innerHTML=`<div class="day">${WOL?'월세가':'금액이'} 높은 순서 (단지마다 1건)</div>`+L.map((x,i)=>card(x,i+1)).join('');return}
+  if(st.top){$('list').innerHTML=`<div class="day">${WOL?'월세가':SILV?'전용 평당 가격이':'금액이'} 높은 순서 (단지마다 1건)</div>`+L.map((x,i)=>card(x,i+1)).join('');return}
   let h='',last=-1;
   for(const x of L.slice(0,st.shown)){
     if(x.day!=last){const t=dayStr(x.day);h+=`<div class="day">${t.m}월 ${t.d}일 (${t.w})</div>`;last=x.day}

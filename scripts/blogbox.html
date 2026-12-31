@@ -32,6 +32,7 @@ h1 small{display:block;font-size:27px;color:var(--top)}
 .p #b{height:1076px}.p .k{height:84px}.p .go{top:964px}.p .n{top:1030px}
 .w .k p.per{font-size:19px;line-height:23px;color:#3d342f}
 .w .k p i{font-style:normal;flex:1;min-width:0;overflow:hidden;white-space:nowrap;letter-spacing:-.03em}.w .k p.per i{font-weight:800;color:#222}.w .k p.per span{margin-left:6px;letter-spacing:-.03em}
+.bp .k strong{font-size:21px;letter-spacing:-.04em}.bp .k p:not(.per) i{font-weight:800;color:#222}.bp .k p.per i{font-weight:500;color:#5c645e}.bp .k p.per span{font-weight:800}
 .go{position:absolute;left:18px;right:18px;top:496px;height:56px;border-radius:28px;background:var(--go);color:var(--gotx);font-weight:800;font-size:25px;line-height:58px;text-align:center}
 .r p i{font-style:normal;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-right:8px}
 #h{width:340px;height:62px;font:700 32px/44px "Gowun Batang","Noto Serif CJK KR",serif;color:#0F4726;padding-left:4px;border-bottom:4px solid #C9A56F;margin-bottom:18px}
@@ -42,11 +43,11 @@ h1 small{display:block;font-size:27px;color:var(--top)}
 const D=/*DATA*/null; // {heading?, top, title, rows:[{name, sub, price, hot}], foot, go?, rank?, color?}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 for(const[k,v]of Object.entries(D.color||{}))document.documentElement.style.setProperty('--'+k,v);
-if(D.rank&&D.rows[0].sub)document.body.className=D.rows[0].per?'w p':'w';
+if(D.rank&&D.rows[0].sub)document.body.className=(D.rows[0].per?'w p':'w')+(D.byPer?' bp':'');
 const h=document.getElementById('h');
 if(D.heading){h.textContent=D.heading;h.hidden=false}
 document.getElementById('b').innerHTML=(D.reg?`<h1 class="big${D.tag?' tag':''}"><b>${esc(D.reg)}</b>${esc(D.title)}</h1>`:`<h1><small>${esc(D.top)}</small>${esc(D.title)}</h1>`)+
- (D.rank?D.rows.map((r,i)=>`<div class="k"><em class="t${i+1}">${i+1}</em>${r.sub?`<div><b>${esc(r.name)}</b><p><i>${esc(r.sub)}</i><strong>${esc(r.price)}</strong></p>${r.per?`<p class="per"><i>${esc(r.place||'')}</i><span>${esc(r.per)}</span></p>`:''}</div>`:`<b>${esc(r.name)}</b><strong>${esc(r.price)}</strong>`}</div>`):
+ (D.rank?D.rows.map((r,i)=>`<div class="k"><em class="t${i+1}">${i+1}</em>${r.sub?`<div><b>${esc(r.name)}</b><p><i>${esc(D.byPer?r.place:r.sub)}</i><strong>${esc(r.price)}</strong></p>${r.per?`<p class="per"><i>${esc((D.byPer?r.sub:r.place)||'')}</i><span>${esc(r.per)}</span></p>`:''}</div>`:`<b>${esc(r.name)}</b><strong>${esc(r.price)}</strong>`}</div>`):
  D.rows.map(r=>`<div class="r"><b>${esc(r.name)}</b><p><i>${esc(r.sub)}</i><strong class="${r.hot?'hot':''}">${r.hot?'▲':''}${esc(r.price)}</strong></p></div>`)).join('')+
  `<div class="go">${esc(D.go||"전체 보기")} ›</div><div class="n">${esc(D.foot)}</div>`;
 // 긴 단지명: 끝까지 보일 때까지 글자를 줄이고, 그래도 길면 두 줄로 (한 줄짜리 칸만)

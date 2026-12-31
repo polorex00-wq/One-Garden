@@ -230,17 +230,19 @@ if (hasFull) {
 }
 // 부산 전체에서 최근 며칠 동안 계약된 거래를 금액이 높은 순서로 10건 (단지마다 가장 비싼 것 하나)
 const GUN = Object.fromEntries(BUSAN.regions.map(r => [r.code, short(r.name)]));
+// 분양·입주권(silv)은 모두 전용면적 기준이라 전용 평당가순, 나머지는 거래가격순이에요
 const busan = (kind, days, head, keep = () => true) => () => {
+  const byPer = kind === 'silv', rank = r => byPer ? (r[3] > 0 ? r[5] / r[3] : 0) : r[5];
   const d = JSON.parse(read(`.busan/${kind}.json`)), end = d.updated.slice(0, 10);
   const from = new Date(Date.parse(end) - (days - 1) * 864e5).toISOString().slice(0, 10), seen = new Set();
   const rows = Object.entries(d.rows).flatMap(([gu, rs]) => rs.map(r => [...r, gu])).filter(r => r[0] >= from && keep(r))
-    .sort((a, b) => b[5] - a[5] || b[0].localeCompare(a[0]))
+    .sort((a, b) => rank(b) - rank(a) || b[0].localeCompare(a[0]))
     .filter(r => { const k = `${r[7]}|${r[1]}|${r[2]}`; return !seen.has(k) && seen.add(k); }).slice(0, 10);
-  return { ...head, rank: true, color: BOX, go: '우리 동네 순위 보기', rows: rows.map(r => ({ name: r[2], place: `${GUN[r[7]] || ''} ${r[1].replace(/(읍|면) .+리$/, '$1')}`.trim(), sub: `${md(r[0])} · 전용 ${Math.round(r[3])}㎡${kind === 'silv' ? ` · ${r[6].slice(0, 2)}` : ''}`, price: eok(r[5]), per: perPy(r[5], r[3], kind === 'silv' ? 0 : supOf([r[7]], r[1], r[2], r[3])) })), foot: `최근 ${days === 7 ? '1주일' : '한 달'} · ${md(end)}까지 신고분 · 국토부` };
+  return { ...head, rank: true, color: BOX, go: '우리 동네 순위 보기', rows: rows.map(r => ({ name: r[2], place: `${GUN[r[7]] || ''} ${r[1].replace(/(읍|면) .+리$/, '$1')}`.trim(), sub: `${md(r[0])} · 전용 ${Math.round(r[3])}㎡${kind === 'silv' ? ` · ${r[6].slice(0, 2)}` : ''}`, ...(byPer ? { price: perPy(r[5], r[3]), per: eok(r[5]) } : { price: eok(r[5]), per: perPy(r[5], r[3], supOf([r[7]], r[1], r[2], r[3])) }) })), byPer, foot: `최근 ${days === 7 ? '1주일' : '한 달'} · ${md(end)}까지 신고분 · 국토부` };
 };
 if (has('trade')) await rankBox('trade', busan('trade', 7, { heading: '시세와 정보', reg: '부산 전지역', title: '아파트 실거래가 TOP 10' }), 80);
 if (has('rent')) await rankBox('rent', busan('rent', 7, { reg: '부산 전지역', title: '전세가 TOP 10' }, r => !r[6]));
-if (has('silv')) await rankBox('silv', busan('silv', 30, { reg: '부산 전지역', title: '분양·입주권 TOP 10' }));
+if (has('silv')) await rankBox('silv', busan('silv', 30, { reg: '부산 전지역', title: '분양·입주권 평당가 TOP 10' }));
 // 핸드폰용 순위 페이지: 네이버 블로그 앱에는 옆 칸이 안 보여서, 글에 링크로 걸어요
 {
   const T = [['trade', '실거래가', 'busan/', '우리 동네 실거래가 보기'], ['rent', '전세가', 'busan/rent.html', '우리 동네 전월세 보기'], ['silv', '분양·입주권', 'busan/silv.html', '분양권·입주권 더 보기'], ['left', names, './', `${names} 실거래가 더 보기`]]
