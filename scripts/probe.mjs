@@ -1,8 +1,5 @@
-// 실거래 자료 종류별 접근과 지번 공개 모양만 확인 (열쇠는 출력하지 않아요)
-const K=process.env.SERVICE_KEY,tag=(x,t)=>(x.match(new RegExp(`<${t}>([^<]*)</${t}>`))||[])[1]?.trim()||'';
-for(const [n,p] of [['단독다가구','RTMSDataSvcSHTrade/getRTMSDataSvcSHTrade'],['연립다세대','RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade'],['상업업무용','RTMSDataSvcNrgTrade/getRTMSDataSvcNrgTrade'],['토지','RTMSDataSvcLandTrade/getRTMSDataSvcLandTrade']]){
- let all=[];for(const ym of ['202610','202611']){try{const r=await fetch(`https://apis.data.go.kr/1613000/${p}?serviceKey=${encodeURIComponent(K)}&LAWD_CD=26260&DEAL_YMD=${ym}&numOfRows=1000&pageNo=1`);const x=await r.text();const it=x.split('<item>').slice(1);all.push(...it);console.log(n,ym,'HTTP',r.status,tag(x,'resultCode'),tag(x,'resultMsg')||x.slice(0,60).replace(/\s+/g,' '),'건수',it.length);if(it[0]&&ym==='202610')console.log('  항목',[...new Set([...it[0].matchAll(/<([A-Za-z]+)>/g)].map(m=>m[1]))].join(','))}catch(e){console.log(n,ym,'실패',e.message)}}
- const c={};for(const i of all){const k=(tag(i,'houseType')||tag(i,'buildingType')||'-')+' '+(tag(i,'jibun')?(tag(i,'jibun').includes('*')?'일부가림':'전체'):'없음');c[k]=(c[k]||0)+1}console.log('  지번',JSON.stringify(c),'예',all.slice(0,3).map(i=>tag(i,'umdNm')+' '+tag(i,'jibun').replace(/\d(?=\*)/g,'#')).join(' / '))}
-
-// 막힌 까닭(오류 이름과 번호)만 적어요. 주소와 열쇠는 적지 않아요.
-for(const p of ['RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade','RTMSDataSvcRHTrade/getNoSuchName','RTMSDataSvcRHRent/getRTMSDataSvcRHRent']){try{const r=await fetch(`https://apis.data.go.kr/1613000/${p}?serviceKey=${encodeURIComponent(process.env.SERVICE_KEY)}&LAWD_CD=26260&DEAL_YMD=202611&numOfRows=1&pageNo=1`),x=await r.text();console.log('까닭',p.split('/')[1],r.status,[...x.matchAll(/<(errMsg|returnAuthMsg|returnReasonCode|resultCode|resultMsg)>([^<]*)/g)].map(m=>m[1]+'='+m[2]).join(' ')||x.slice(0,60))}catch(e){console.log('까닭',p,'연결 안 됨')}}
+// 부산시 정비사업 자료에 날짜 칸이 있는지 (열쇠·전화번호는 출력하지 않아요)
+const K=decodeURIComponent(process.env.SERVICE_KEY.trim());
+const u='https://apis.data.go.kr/6260000/MaintenanceBusinessStatus1/getMaintenanceBusiness1?'+new URLSearchParams({ServiceKey:K,pageNo:1,numOfRows:400,resultType:'json'});
+const b=JSON.parse(await(await fetch(u)).text()).response.body,A=b.items.item;console.log('칸',Object.keys(A[0]).join(', '));
+for(const k of Object.keys(A[0])){if(/tel|phone|memNum/i.test(k))continue;const v=A.map(x=>String(x[k]??'')).filter(x=>/(19|20)\d\d[.\-/년]?\s?\d/.test(x));if(v.length)console.log('날짜 모양',k,v.length,v.slice(0,3).join(' | ').slice(0,120))}
