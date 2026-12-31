@@ -40,14 +40,13 @@ footer{padding:4px 2px 36px;font-size:13px;color:var(--mute)}footer p{margin:0 0
 <nav><div class="wrap" role="tablist" id="tabs"></div></nav>
 <main class="wrap">
   <h2 id="t"></h2><p class="sub" id="s"></p><ol id="l"></ol><a class="go" id="go"></a>
-  <div class="more"><a href="gosi.html">재개발 고시·공고</a><a id="tel">전화 상담</a></div>
+  <div class="more"><a href="gosi.html">재개발 고시·공고</a><a href="card.html">명함</a></div>
 </main>
 <footer><div class="wrap"><p>국토교통부 실거래가 공개자료를 매일 새벽 새로 받아요. 신고가 늦으면 순위가 나중에 바뀔 수 있어요.</p><p id="f"></p></div></footer>
 <script>
 T.boot(CFG=>{
 const $=id=>document.getElementById(id),esc=T.esc,O=CFG.office,K=TOP;
 $('o').textContent=O.name;$('f').textContent=[O.name,O.ceo&&'대표 '+O.ceo,O.regNo&&'등록번호 '+O.regNo,O.address].filter(Boolean).join(' · ');
-const ph=O.phone||O.mobile;if(ph)$('tel').href='tel:'+ph.replace(/\D/g,'');else $('tel').remove();
 const show=(k,push)=>{const d=K.find(x=>x.key===k)||K[0];
   [...$('tabs').children].forEach(b=>b.setAttribute('aria-selected',b.dataset.k===d.key));
   $('t').textContent=d.title;$('s').textContent=d.foot;
