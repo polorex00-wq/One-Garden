@@ -83,7 +83,7 @@ footer p{margin:0 0 6px}
 @media(max-width:400px){.kinds button{font-size:15px}}
 #find{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 14px;margin:4px 0 10px;min-height:48px}.more{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:48px;font-weight:700;cursor:pointer}
 @media(max-width:560px){.gus{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 12px;padding:0 16px 4px}.gus button{flex:none}}
-#card{margin-top:12px}#gosi:not(:empty){margin:18px 0 26px}.zc{background:var(--card);border:2px solid var(--pink);border-radius:16px;padding:14px 16px}
+#card{margin-top:12px}#gosi:not(:empty),#deal:not(:empty){margin:18px 0 26px}.dt{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.dt button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:700;cursor:pointer;min-height:40px}.dt button[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:var(--on)}.dt small{opacity:.75;margin-left:3px}.di{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}.di .r{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.di .r b{font-size:19px;color:var(--pink2);white-space:nowrap}.di .r span{font-weight:700}.di p{margin:4px 0 0;font-size:14px;color:var(--mute);word-break:keep-all}.di .in{color:var(--pink2);font-weight:700}.zc{background:var(--card);border:2px solid var(--pink);border-radius:16px;padding:14px 16px}
 .zc h2{margin:0 0 8px}.zc dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 12px;font-size:15px}.zc dt{color:var(--mute)}.zc dd{margin:0;font-weight:600}
 .zi{display:flex;width:100%;align-items:center;gap:10px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:6px;cursor:pointer;min-height:48px}
 .zi b{flex:1}.zi span{font-size:14px;color:var(--mute)}.zi i{width:10px;height:10px;border-radius:50%;flex:none}.zi em{font-style:normal;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
@@ -111,6 +111,7 @@ footer p{margin:0 0 6px}
   <div class="leg" id="leg" role="group" aria-label="진행 단계 고르기"></div>
   <p class="legh" id="legh"></p>
   <div id="card"></div>
+  <div id="deal"></div>
   <div id="gosi"></div>
   <h2 id="lh"></h2><p class="hint">누르면 지도에서 보여 드려요. '위치 준비 중'은 공식 테두리를 아직 찾지 못한 곳이에요.</p>
   <input id="find" type="search" placeholder="구역 이름 찾기 (예: 사직5)" aria-label="구역 이름 찾기">
@@ -121,6 +122,7 @@ footer p{margin:0 0 6px}
     <p id="asof"></p>
     <p>· 출처: 부산광역시 정비사업 정보(공공데이터포털), 부산광역시 고시 도면(국토교통부 토지이음), 지구단위계획구역(국토교통부 브이월드). 배경 지도 © OpenStreetMap</p>
     <p>· 고시·공고는 부산광역시, 각 구·군청, 토지이음에 올라온 제목과 날짜를 옮기고 원문으로 연결했어요. 빠진 공고가 있을 수 있어요.</p>
+    <p>· 구역 거래: 국토교통부 실거래가(단독·다가구, 연립·다세대, 상업업무용, 토지 매매). 해제된 거래는 뺐고, 신고가 늦으면 나중에 올라와요. 구역 안 번지는 브이월드 연속지적도로 찾은 참고용이에요.</p>
     <p>· 테두리는 고시 도면과 브이월드 자료로 그린 참고용이고 법적 효력이 없어요. 정확한 경계와 단계는 담당 구청에서 확인해 주세요.</p>
     <div class="office" id="office"></div>
   </div>
@@ -154,9 +156,21 @@ async function news(i){const z=Z[i],h=n=>`<h2>${esc(z.n)} 고시·공고${n}</h2
   if(NOW!==i)return;const L=A.filter(x=>x.z===z.g&&x.g.includes(z.gu));
   $('gosi').innerHTML=h(` ${L.length}건`)+'<p class="hint">맨 위가 가장 최근이에요.</p>'+L.slice(0,more).map(item).join('')+(L.length>more?`<button type="button" class="more">공고 더 보기 (${L.length-more}건 남음)</button>`:'')}
 $('gosi').onclick=e=>{if(e.target.closest('.more')){more+=20;news(NOW)}};
+// 고른 구역의 거래 (zd/구역.json). 줄: [날짜, 동, 번지, 종류, 땅㎡, 건물㎡, 만원, 지은 해, 층, 이름, 지분, 묶음, 확실한지, 겹치는 다른 구역]
+let DD=null,DK='',dn=5;const DT=[['','주택·상가',x=>x[11]!=='Land'],['a','단독주택',x=>x[11]==='SH'&&x[3]==='단독'],['b','다가구',x=>x[11]==='SH'&&x[3]!=='단독'],['c','빌라(다세대)',x=>x[11]==='RH'],['d','상가·건물',x=>x[11]==='Nrg'],['e','토지',x=>x[11]==='Land']];
+const won=m=>{const e=Math.floor(m/1e4),r=m%1e4;return (e?e+'억':'')+(r?(e?' ':'')+r.toLocaleString()+'만':'')+'원'},py=a=>`${(+a).toLocaleString()}㎡(${(a/3.3058).toFixed(a<100?1:0)}평)`;
+function dealBox(){const z=Z[NOW],h=`<h2>${esc(z.n)} 구역·주변 거래</h2>`,A=DD.items,t=DT.find(x=>x[0]===DK),L=A.filter(t[2]);
+  $('deal').innerHTML=h+`<p class="hint">최근 3년 매매예요. 단독주택·다가구·토지와 건물 통째 거래는 국토교통부가 번지를 일부만 공개해요(예: 1**). 그래서 번지 앞자리가 이 구역과 겹치는 거래를 모았고, <b>구역 밖 거래가 섞여 있을 수 있어요.</b></p>`+
+  `<div class="dt" role="group" aria-label="거래 종류 고르기">${DT.map(([k,n,f])=>{const c=A.filter(f).length;return k==='c'&&!DD.rh&&!c?'':`<button type="button" data-k="${k}" aria-pressed="${k===DK}"${c?'':' disabled style="opacity:.45"'}>${n}<small>${c}</small></button>`}).join('')}</div>`+
+  (L.slice(0,dn).map(x=>{const [d,g,j,k,la,ba,m,y,fl,nm,sh,K,ok,o]=x,kind=K==='SH'?(k==='단독'?'단독주택':k):K==='RH'?k:K==='Land'?`토지${k?' · '+k:''}`:/근린생활|판매/.test(k)?`상가(${k})`:k||'상가·건물',a=K==='SH'||K==='Land'?la:ba;
+    return `<div class="di"><div class="r"><span>${esc(kind)}${nm?' · '+esc(nm):''}${sh?' (지분 거래)':''}</span><b>${won(m)}</b></div><p>${dot(d)} · ${esc(g)} ${esc(j)}${/\*/.test(j)?'번지대':'번지'}${fl?` · ${esc(fl)}층`:''}${y?` · ${y}년 지음`:''}</p><p>${[la&&'땅 '+py(la),ba&&(K==='RH'||K==='Nrg'&&fl?'전용 ':'건물 ')+py(ba),a>0&&`${K==='SH'||K==='Land'?'땅':K==='RH'||fl?'전용':'건물'} 평당 ${Math.round(m/(a/3.3058)).toLocaleString()}만원`].filter(Boolean).join(' · ')}</p>${ok?'<p class="in">✓ 번지가 확인된 구역 안 거래</p>':o.length?`<p>${esc(o.join(', '))}일 수도 있어요</p>`:''}</div>`}).join('')||'<p class="empty">3년 동안 신고된 거래가 없어요</p>')+
+  (L.length>dn?`<button type="button" class="more">거래 더 보기 (${L.length-dn}건 남음)</button>`:'')}
+async function deals(i){const z=Z[i];if(!z.d)return;let d;try{const r=await fetch(`zd/${z.d}.json`,{cache:'no-cache'});if(!r.ok)throw 0;d=await r.json()}catch(e){if(NOW===i)$('deal').innerHTML=`<h2>${esc(z.n)} 구역·주변 거래</h2><p class="hint">거래를 불러오지 못했어요. 잠시 후 구역을 다시 눌러 주세요.</p>`;return}
+  if(NOW!==i)return;DD=d;DK='';dn=5;dealBox()}
+$('deal').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('more'))dn+=20;else{DK=b.dataset.k;dn=5}dealBox()};
 const tap=i=>{show(i);$('card').scrollIntoView({block:'nearest',behavior:'smooth'})};
-const clear=()=>{NOW=-1;$('card').innerHTML=$('gosi').innerHTML='';LY.forEach(l=>l.p.setStyle({weight:3,fillOpacity:.2}))};
-function show(i,fly){if(NOW!==i){NOW=i;more=10;$('gosi').innerHTML='';news(i)}
+const clear=()=>{NOW=-1;$('card').innerHTML=$('deal').innerHTML=$('gosi').innerHTML='';LY.forEach(l=>l.p.setStyle({weight:3,fillOpacity:.2}))};
+function show(i,fly){if(NOW!==i){NOW=i;more=10;$('gosi').innerHTML=$('deal').innerHTML='';deals(i);news(i)}
   const z=Z[i],c=cls(z.s)[1];
   $('card').innerHTML=`<div class="zc" style="border-color:${c}"><h2>${esc(z.n)} ${esc(z.k)}</h2><dl>${z.gu?`<dt>구</dt><dd>${esc(z.gu)}</dd>`:''}<dt>진행 단계</dt><dd>${esc(say(z.s))}</dd>${z.a?`<dt>구역 면적</dt><dd>${z.a.toLocaleString()}㎡ (약 ${Math.round(z.a/3.3058).toLocaleString()}평)</dd>`:''}${z.h?`<dt>세대수</dt><dd>${z.h.toLocaleString()}세대</dd>`:''}${z.c?`<dt>시공사</dt><dd>${esc(z.c)}</dd>`:''}${z.l?`<dt>위치</dt><dd>${esc(z.l)}</dd>`:''}${z.src?`<dt>테두리</dt><dd>${esc(z.src)}</dd>`:''}</dl></div>`;
   LY.forEach(l=>l.p.setStyle({weight:l.i===i?5:3,fillOpacity:l.i===i?.38:.2}));
@@ -168,7 +182,7 @@ function list(){const q=$('find').value.replace(/\s/g,''),A=LV().filter(([z])=>!
   $('list').innerHTML=A.slice(0,shown).map(([z,i])=>`<button type="button" class="zi" data-i="${i}"><i style="background:${cls(z.s)[1]}"></i><b>${esc(z.n)} ${esc(z.k)}</b>${z.p?'':'<em>위치 준비 중</em>'}<span>${esc(say(z.s))}</span></button>`).join('')+(A.length>shown?`<button type="button" class="more">더 보기 (${A.length-shown}곳 남음)</button>`:'')||'<p class="empty">찾는 구역이 없어요</p>'}
 // 단계 단추: 누르면 그 단계만 남고, 다시 누르면 모두 보여요
 function legend(){const A=inGu();$('leg').innerHTML=S.map(([n,c],k)=>{const m=A.filter(([z])=>cls(z.s)===S[k]).length;return `<button type="button" data-k="${k}" style="--c:${c}" aria-pressed="${ST===k}"${m||ST===k?'':' disabled'}><i style="background:${c}"></i>${n}<small>${m}</small></button>`}).join('');
-  $('legh').textContent=ST<0?'지도에서 구역을 누르면 그 구역 고시·공고가 나와요. 단계를 누르면 그 단계 구역만 남아요.':`${S[ST][0]} 구역만 보고 있어요. 한 번 더 누르면 모두 보여요.`;
+  $('legh').textContent=ST<0?'지도에서 구역을 누르면 그 구역·주변 거래와 고시·공고가 나와요. 단계를 누르면 그 단계 구역만 남아요.':`${S[ST][0]} 구역만 보고 있어요. 한 번 더 누르면 모두 보여요.`;
   LY.forEach(l=>{const v=okS(Z[l.i])&&okK(Z[l.i]);[l.p,l.m].forEach(x=>v?x.addTo(M):x.remove())})}
 $('leg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k;ST=ST===k?-1:k;clear();pick(GU)};
 function bars(){const n={};Z.forEach(z=>{if(z.gu)n[z.gu]=(n[z.gu]||0)+okK(z)});
