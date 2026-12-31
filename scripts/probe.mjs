@@ -1,7 +1,5 @@
-const K=(process.env.VWORLD_KEY||'').trim();console.log('키 길이',K.length);
-const D='https://polorex00-wq.github.io',hide=s=>String(s).split(K||'~').join('***');
-async function get(n,u){const t=Date.now();try{const r=await fetch(u,{headers:{referer:D+'/'},signal:AbortSignal.timeout(25000)});const b=await r.text();console.log('['+n+']',r.status,b.length,(Date.now()-t)+'ms');return b}catch(e){console.log('['+n+'] 실패',hide(e.cause?.code||e.message));return ''}}
-const data=(o)=>'https://api.vworld.kr/req/data?'+new URLSearchParams({service:'data',version:'2.0',request:'GetFeature',format:'json',size:'100',page:'1',data:'LT_C_UPISUQ161',crs:'EPSG:4326',domain:D,key:K,...o});
-const wfs=(o)=>'https://api.vworld.kr/req/wfs?'+new URLSearchParams({SERVICE:'WFS',REQUEST:'GetFeature',TYPENAME:'lt_c_upisuq161',VERSION:'1.1.0',MAXFEATURES:'1000',SRSNAME:'EPSG:4326',OUTPUT:'application/json',DOMAIN:D,KEY:K,...o});
-let b='';for(let i=0;i<4;i++){b=await get('데이터 '+i,data({geomFilter:'BOX(129.05,35.18,129.08,35.21)'}));console.log(hide(b).slice(0,1500));if(b.startsWith('{'))break;await new Promise(r=>setTimeout(r,5000))}
-b=await get('첫 화면','https://www.vworld.kr/');console.log(b.slice(0,120));
+// 실거래 자료 종류별 접근과 지번 공개 모양만 확인 (열쇠는 출력하지 않아요)
+const K=process.env.SERVICE_KEY,tag=(x,t)=>(x.match(new RegExp(`<${t}>([^<]*)</${t}>`))||[])[1]?.trim()||'';
+for(const [n,p] of [['단독다가구','RTMSDataSvcSHTrade/getRTMSDataSvcSHTrade'],['연립다세대','RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade'],['상업업무용','RTMSDataSvcNrgTrade/getRTMSDataSvcNrgTrade'],['토지','RTMSDataSvcLandTrade/getRTMSDataSvcLandTrade']]){
+ let all=[];for(const ym of ['202610','202611']){try{const r=await fetch(`https://apis.data.go.kr/1613000/${p}?serviceKey=${encodeURIComponent(K)}&LAWD_CD=26260&DEAL_YMD=${ym}&numOfRows=1000&pageNo=1`);const x=await r.text();const it=x.split('<item>').slice(1);all.push(...it);console.log(n,ym,'HTTP',r.status,tag(x,'resultCode'),tag(x,'resultMsg')||x.slice(0,60).replace(/\s+/g,' '),'건수',it.length);if(it[0]&&ym==='202610')console.log('  항목',[...new Set([...it[0].matchAll(/<([A-Za-z]+)>/g)].map(m=>m[1]))].join(','))}catch(e){console.log(n,ym,'실패',e.message)}}
+ const c={};for(const i of all){const k=(tag(i,'houseType')||tag(i,'buildingType')||'-')+' '+(tag(i,'jibun')?(tag(i,'jibun').includes('*')?'일부가림':'전체'):'없음');c[k]=(c[k]||0)+1}console.log('  지번',JSON.stringify(c),'예',all.slice(0,3).map(i=>tag(i,'umdNm')+' '+tag(i,'jibun').replace(/\d(?=\*)/g,'#')).join(' / '))}
