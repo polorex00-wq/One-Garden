@@ -242,11 +242,11 @@ const busan = (kind, days, head, keep = () => true) => () => {
 };
 if (has('trade')) await rankBox('trade', busan('trade', 7, { heading: '시세와 정보', reg: '부산 전지역', title: '아파트 실거래가 TOP 10' }), 80);
 if (has('rent')) await rankBox('rent', busan('rent', 7, { reg: '부산 전지역', title: '전세가 TOP 10' }, r => !r[6]));
-if (has('silv')) await rankBox('silv', busan('silv', 30, { reg: '부산 전지역', title: '분양·입주권 평당가 TOP 10' }));
+if (has('silv')) await rankBox('silv', busan('silv', 30, { reg: '부산 전지역', title: '분양·입주권 TOP 10', by: '전용면적 평당가 순' }));
 // 핸드폰용 순위 페이지: 네이버 블로그 앱에는 옆 칸이 안 보여서, 글에 링크로 걸어요
 {
   const T = [['trade', '실거래가', 'busan/', '우리 동네 실거래가 보기'], ['rent', '전세가', 'busan/rent.html', '우리 동네 전월세 보기'], ['silv', '분양·입주권', 'busan/silv.html', '분양권·입주권 더 보기'], ['left', names, './', `${names} 실거래가 더 보기`]]
-    .filter(([k]) => TOPS[k]).map(([key, tab, link, go]) => { const { reg, title, foot, rows } = TOPS[key]; return { key, tab, link, go, title: `${reg} ${title}`, foot, rows }; });
+    .filter(([k]) => TOPS[k]).map(([key, tab, link, go]) => { const { reg, title, by, foot, rows } = TOPS[key]; return { key, tab, link, go, title: `${reg} ${title}`, foot: by ? `${by} · ${foot}` : foot, rows }; });
   if (T.length) writeFileSync(new URL('top.html', OUT), inject(read('top.html')).replace('/*TOP*/null', () => JSON.stringify(T).replace(/</g, '\\u003c'))
     .replace('<!--META-->', ['<meta name="description" content="부산 아파트 실거래가, 전세가, 분양권 순위를 매일 새벽 새로 보여 드려요.">', '<meta property="og:title" content="오늘의 부산 아파트 순위 TOP 10">', '<meta property="og:description" content="실거래가 · 전세가 · 분양권·입주권, 매일 새벽 갱신">', site && `<meta property="og:image" content="${attr(site)}og.png">`].filter(Boolean).join('\n')));
 }
