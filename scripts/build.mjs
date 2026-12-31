@@ -220,7 +220,7 @@ if (hasFull) {
   ];
   for (const k of KP.filter(k => k.ok)) {
     for (const d of k.dirs) { mkdirSync(new URL(`busan/full/${d}`, OUT), { recursive: true }); if (d === 'silv/') copy(`.busan-full/${d}data.json`, `busan/full/${d}data.json`); else withSupply(`.busan-full/${d}data.json`, `busan/full/${d}data.json`, g => [BUSAN.regions[g].code]); copy(`.busan-full/${d}h`, `busan/full/${d}h`); }
-    const pages = [...KP.filter(p => p.ok || existsSync(new URL(`busan/${p.file}`, OUT))).map(p => [p.label, p.file, p === k]), ...(PAGES['gosi.html'] ? [['고시·공고', '../gosi.html']] : []), ['뉴스', '../news.html'], ['명함', '../card.html']];
+    const pages = [...KP.filter(p => p.ok || existsSync(new URL(`busan/${p.file}`, OUT))).map(p => [p.label, p.file, p === k]), ...(PAGES['gosi.html'] ? [['부산 재개발·재건축 고시공고', '../gosi.html']] : []), ['뉴스', '../news.html'], ['명함', '../card.html']];
     const c = { ...base, kind: k.kind, title: k.title, pages }, desc = `${O.name}에서 알려 드리는 부산 16개 구·군 ${k.what}. 매일 새벽 갱신.`;
     writeFileSync(new URL(`busan/${k.file}`, OUT), inject(read('index.html'), c).replaceAll('src="assets/', 'src="../assets/').replaceAll('href="assets/', 'href="../assets/')
       .replace('<!--META-->', [`<meta name="description" content="${attr(desc)}">`, `<meta property="og:title" content="${attr(k.title)}">`, `<meta property="og:description" content="${attr(desc)}">`,
