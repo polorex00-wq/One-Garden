@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>부산 구역 테두리 받기</title>
+<title>부산 구역 자료 받기</title>
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#fdf7f4;color:#231815;font:17px/1.6 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
@@ -18,8 +18,8 @@ small{color:#7a665d}#names{max-height:260px;overflow:auto;font-size:15px;margin:
 </style>
 </head>
 <body><main>
-<h1>부산 재개발·재건축<br>구역 테두리 받기</h1>
-<div>브이월드(국토교통부)에서 부산 구역 테두리를 받아 파일 하나로 저장해요.</div>
+<h1>부산 재개발·재건축<br>구역 자료 받기</h1>
+<div>브이월드(국토교통부)에서 부산 구역 테두리와 구역 안 번지를 받아 파일 하나로 저장해요.</div>
 <form class="box" id="f">
 <label for="k">브이월드 개발키(인증키)</label>
 <input id="k" type="password" autocomplete="off" spellcheck="false" placeholder="여기에 붙여 넣기" required>
@@ -36,6 +36,21 @@ function call(o){return new Promise(res=>{const cb='vw'+(++n),s=document.createE
  const end=v=>{clearTimeout(t);window[cb]=()=>{};s.remove();res(v)};
  window[cb]=d=>end(d&&d.response||{status:'ERROR',error:{code:'EMPTY'}});s.onerror=()=>end({status:'ERROR',error:{code:'NET',text:'연결 실패'}});t=setTimeout(()=>end({status:'ERROR',error:{code:'NET',text:'시간 초과'}}),25000);
  s.src='https://api.vworld.kr/req/data?'+new URLSearchParams({service:'data',version:'2.0',request:'GetFeature',format:'json',errorFormat:'json',size:'1000',page:'1',data:LAYER,crs:'EPSG:4326',domain:location.origin,key,callback:cb,...o});document.head.append(s)})}
+// 구역 안 번지(연속지적도): 거래된 집이 어느 구역 안인지 알려고 번지 번호와 가운데 점만 남겨요
+let lots=new Map(),dongs={},lotErr=[],lotDone=0,lotAll=0;
+const mid=g=>{let R=g.type==='MultiPolygon'?g.coordinates.map(p=>p[0]):[g.coordinates[0]],A=0,X=0,Y=0;const[ox,oy]=R[0][0];for(const c of R)for(let i=0;i<c.length-1;i++){const x=c[i][0]-ox,y=c[i][1]-oy,u=c[i+1][0]-ox,v=c[i+1][1]-oy,k=x*v-u*y;A+=k;X+=(x+u)*k;Y+=(y+v)*k}return A?[ox+X/3/A,oy+Y/3/A]:[ox,oy]};
+async function lotBox(B,deep=0){if(stop)return;const g=`BOX(${B.map(v=>v.toFixed(6)).join(',')})`;let tot=1;
+ for(let p=1;p<=tot;p++){let r;for(let i=0;i<3;i++){r=await call({data:'LP_PA_CBND_BUBUN',geomFilter:g,page:String(p)});if(r.error?.code!=='NET')break;await new Promise(q=>setTimeout(q,1500))}
+  if(r.status==='NOT_FOUND')return;
+  if(r.status!=='OK'){const c=r.error?.code||'?',m=`${c} ${r.error?.text||''}`.trim();if(/KEY|OVER_REQUEST|LIMIT/.test(c)){stop=m;return}
+   if(c!=='NET'&&p===1&&deep<2){const[a,b,x,y]=B,mx=(a+x)/2,my=(b+y)/2;for(const q of [[a,b,mx,my],[mx,b,x,my],[a,my,mx,y],[mx,my,x,y]])await lotBox(q,deep+1);return}
+   lotErr.push(m);return}
+  tot=+r.page?.total||1;
+  for(const f of r.result?.featureCollection?.features||[]){const q=f.properties||{},id=String(q.pnu||'');if(id.length!==19||!f.geometry||lots.has(id))continue;const c=mid(f.geometry);lots.set(id,[+c[1].toFixed(6),+c[0].toFixed(6)]);dongs[id.slice(0,10)]||=String(q.addr||'').replace(/\s*(산\s*)?\d[\d-]*\S*\s*$/,'')}}}
+async function allLots(){let Z;try{Z=(await(await fetch('zones.json',{cache:'no-cache'})).json()).items.filter(z=>z.p)}catch(e){lotErr.push('구역 목록을 못 읽음');return}
+ const q=Z.sort((a,b)=>(b.gu==='동래구')-(a.gu==='동래구')).map(z=>{const P=[z.p,...(z.more||[]).map(m=>m[0])].flat(),a=P.map(p=>p[0]),b=P.map(p=>p[1]);return[Math.min(...b),Math.min(...a),Math.max(...b),Math.max(...a)]});
+ lotAll=q.length;$('b').style.width='0';
+ await Promise.all([1,2,3,4].map(async()=>{while(q.length&&!stop){await lotBox(q.shift());lotDone++;$('b').style.width=lotDone/lotAll*100+'%';$('sub').textContent=`구역 ${lotDone} / ${lotAll}곳, 번지 ${lots.size.toLocaleString()}개`}}))}
 const round=c=>typeof c[0]==='number'?[+c[0].toFixed(6),+c[1].toFixed(6)]:c.map(round);
 async function tile([x0,y0,x1,y1],deep=0){
  if(stop)return;let r;
@@ -49,18 +64,19 @@ async function tile([x0,y0,x1,y1],deep=0){
  add(r);for(let p=2;p<=(+r.page?.total||1);p++)add(await call({geomFilter:`BOX(${x0},${y0},${x1},${y1})`,page:String(p)}))}
 const nameOf=f=>Object.entries(f.p).filter(([k])=>/nm|name/i.test(k)).map(([,v])=>v).join(' ');
 function show(){const L=[...found.values()].filter(f=>KW.test(Object.values(f.p).join(' ')));$('b').style.width=(all?done/all*100:0)+'%';$('sub').textContent=`찾은 구역 ${found.size}곳, 그중 재개발·재건축 이름 ${L.length}곳`;return L}
-function save(){const u=URL.createObjectURL(new Blob([JSON.stringify({day:new Date().toISOString().slice(0,10),layer:LAYER,errs:[...new Set(errs)],items:[...found.values()]})],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='busan-zones.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),9e3)}
+function save(){const u=URL.createObjectURL(new Blob([JSON.stringify({day:new Date().toISOString().slice(0,10),layer:LAYER,errs:[...new Set(errs)],items:[...found.values()],lots:[...lots].map(([k,v])=>[k,...v]),dongs,lotErrs:[...new Set(lotErr)],lotStop:stop})],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='busan-zones.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),9e3)}
 $('save').onclick=save;
-$('f').onsubmit=async e=>{e.preventDefault();key=$('k').value.trim();if(!key)return;$('go').disabled=true;$('p').hidden=false;$('save').hidden=true;$('names').innerHTML='';found=new Map();done=0;errs=[];stop='';
- $('msg').textContent='받는 중이에요. 이 창을 닫지 마세요 (몇 분 걸려요)';
+$('f').onsubmit=async e=>{e.preventDefault();key=$('k').value.trim();if(!key)return;$('go').disabled=true;$('p').hidden=false;$('save').hidden=true;$('names').innerHTML='';found=new Map();done=0;errs=[];stop='';lots=new Map();dongs={};lotErr=[];lotDone=0;
+ $('msg').textContent='1/2 구역 테두리를 받는 중이에요. 이 창을 닫지 마세요 (몇 분 걸려요)';
  const T=[];for(let x=128.74;x<129.32;x+=.03)for(let y=34.96;y<35.4;y+=.027)T.push([x,y,x+.03,y+.027].map(v=>+v.toFixed(5)));
  all=T.length;const q=[...T];await tile(q.shift());done++;show();if(!found.size&&errs.some(e=>e.startsWith('NET')))stop='브이월드에 연결이 안 돼요 ('+errs[0]+')';
  if(!stop)await Promise.all([1,2,3,4].map(async()=>{while(q.length&&!stop){await tile(q.shift());done++;show()}}));
- const L=show();$('go').disabled=false;key='';
- if(stop){$('msg').textContent='받지 못했어요';$('sub').textContent='이 글자를 Claude에게 알려 주세요: '+stop;return}
- const bad=errs.length;
+ if(!stop&&found.size){$('msg').textContent='2/2 구역 안 번지를 받는 중이에요. 이 창을 닫지 마세요';await allLots()}
+ const half=found.size&&lotDone;const L=show();$('b').style.width='100%';$('go').disabled=false;key='';
+ if(stop&&!half){$('msg').textContent='받지 못했어요';$('sub').textContent='이 글자를 Claude에게 알려 주세요: '+stop;return}
+ const bad=errs.length+lotErr.length;
  if(!found.size){$('msg').textContent='받은 구역이 없어요';$('sub').textContent='이 글자를 Claude에게 알려 주세요: '+([...new Set(errs)].slice(0,3).join(' / ')||'결과 없음');return}
- $('msg').textContent='다 받았어요! 내려받은 파일을 대화창에 올려 주세요'+(bad?` (못 받은 칸 ${bad}곳)`:'');$('save').hidden=false;
+ $('msg').textContent='다 받았어요! 내려받은 파일을 대화창에 올려 주세요'+(bad?` (못 받은 칸 ${bad}곳)`:'');$('save').hidden=false;$('sub').textContent+=`, 번지 ${lots.size.toLocaleString()}개`+(stop?` (중간에 멈췄어요: ${stop})`:'');
  for(const f of L.slice(0,500)){const li=document.createElement('li');li.textContent=nameOf(f);$('names').append(li)}
  save()};
 </script>
