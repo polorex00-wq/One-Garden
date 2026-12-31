@@ -98,12 +98,6 @@ jobs:
         timeout-minutes: 5
         env:
           SERVICE_KEY: ${{ secrets.SERVICE_KEY }}
-      - name: 재개발 구역 안 주택·상가·토지 실거래 받아오기 (재개발 지도)
-        run: node scripts/deals.mjs
-        continue-on-error: true
-        timeout-minutes: 12
-        env:
-          SERVICE_KEY: ${{ secrets.SERVICE_KEY }}
       - name: 블로그용 부산 구별 요약표 만들기 (data/summary)
         run: python3 scripts/summary.py
         continue-on-error: true

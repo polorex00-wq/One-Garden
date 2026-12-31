@@ -5,8 +5,6 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, BUSAN, short, baseDong, ROOT } from './config.mjs';
 import { zoneOf, stepOf } from './zone.mjs';
-import { zoneDeals } from './lot.mjs';
-import { createHash } from 'node:crypto';
 
 const cfg = loadConfig();
 // 워크플로가 '올릴지 말지' 알 수 있게 알려 줘요
@@ -111,13 +109,6 @@ if (PAGES['zone-map.html']) {
     || one(dong.filter(([n]) => n.length > 2 && x.n.startsWith(n.slice(0, -1))).map(v => v[1])) || '';
   const items = d.items.filter(x => !/^해제/.test(x.s)).map(x => { const s = sh[`${x.n} ${x.k}`], gu = guOf(x, s), g = /재개발|재건축/.test(x.k) && !/소규모/.test(x.k) && cnt[`${gu} ${x.n}`] ? x.n : ''; return { ...x, gu, ...(s ? { p: s.p, o: s.o, more: s.more, src: s.src, at: s.at } : {}), ...(g ? { g, gn: cnt[`${gu} ${g}`] } : {}) }; })
     .sort((a, b) => !a.p - !b.p || a.n.localeCompare(b.n, 'ko', { numeric: true }));
-  // 구역 안 거래(data/deals.json): 구역마다 zd/ 에 한 파일씩 두고, 구역을 누를 때만 받아요
-  if (existsSync(new URL('data/deals.json', ROOT))) {
-    const D = JSON.parse(read('data/deals.json')), by = zoneDeals(D, JSON.parse(read('assets/zone-lots.json')), JSON.parse(read('assets/lot-count.json'))); let n = 0;
-    mkdirSync(new URL('zd/', OUT), { recursive: true });
-    for (const x of items) if (x.p) { const r = by[`${x.n} ${x.k}`] || [], f = createHash('sha1').update(`${x.n} ${x.k}`).digest('hex').slice(0, 10); x.d = f; n += r.length; writeFileSync(new URL(`zd/${f}.json`, OUT), JSON.stringify({ day: D.day, rh: D.ok.includes('RH'), items: r })); }
-    console.log('구역 거래', n, '줄, 자료', D.ok.join(' '));
-  }
   console.log('구역 지도', items.length, '곳, 테두리', items.filter(x => x.p).length, '· 구 모름', items.filter(x => !x.gu).map(x => x.n).join(', '));
   writeFileSync(new URL('zones.json', OUT), JSON.stringify({ day: d.day, items }));
 }
