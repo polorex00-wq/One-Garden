@@ -44,8 +44,11 @@ const PAGES = {
   'news.html': { title: `${cfg.area} 부동산 뉴스`, desc: `${O.name}에서 매일 새벽 모아 드리는 ${names} 재건축·분양·시세 소식.`, og: 'og-news.png' },
   'card.html': { title: `${O.name}${O.ceo ? ` · ${O.ceo} 대표` : ''}`, desc: `오늘의 ${cfg.area} 신고가와 부동산 뉴스가 매일 새로 담기는 명함이에요. 눌러서 뒤집어 보세요.`, og: 'og-card.png' },
 };
-if (existsSync(new URL('data/gosi.json', ROOT))) PAGES['gosi.html'] = { title: '부산 재개발·재건축 고시공고', desc: `${O.name}에서 부산시와 구청의 재개발·재건축 고시와 공고를 구역별로 모아 드려요. 매주 수요일 새 공고.`, og: 'og-news.png' };
+if (existsSync(new URL('data/gosi.json', ROOT))) PAGES['gosi.html'] = { title: '부산 재개발·재건축 고시공고', desc: `${O.name}에서 부산시와 구청의 재개발·재건축 고시와 공고를 구역별로 모아 드려요. 매주 수요일 새 공고.`, og: 'og-news.png', src: 'gosi-all.html' };
+if (PAGES['gosi.html']) PAGES['gosi-all.html'] = { ...PAGES['gosi.html'], title: '부산 재개발·재건축 전체 고시공고' };
 if (existsSync(new URL('data/zones.json', ROOT)) && existsSync(new URL('assets/zone-shapes.json', ROOT))) PAGES['zone-map.html'] = { title: '부산 재개발·재건축 지도', desc: `${O.name}에서 부산 재개발·재건축 구역의 위치와 진행 단계를 지도로 보여 드려요.`, og: 'og-news.png' };
+// 고시공고 주소(블로그 단추가 여는 곳)는 지도 모양이에요: 구역을 누르면 그 구역 공고가 나와요. 날짜순 전체 목록은 gosi-all.html
+if (PAGES['gosi.html'] && PAGES['zone-map.html']) Object.assign(PAGES['gosi.html'], { src: 'zone-map.html', desc: `${O.name}에서 부산 재개발·재건축 구역의 위치와 진행 단계, 구역별 고시·공고를 지도로 보여 드려요.` });
 if (cfg.shop) PAGES['shop.html'] = { title: `${cfg.area} 상가 실거래가`, desc: `${O.name}에서 알려 드리는 ${names} 상가·사무실·건물 매매 실거래가. 매일 새벽 갱신.`, og: 'og.png' };
 for (const [file, p] of Object.entries(PAGES)) {
   const url = site + (file === 'index.html' ? '' : file);
@@ -60,7 +63,7 @@ for (const [file, p] of Object.entries(PAGES)) {
     `<meta property="og:image:width" content="1200">`, `<meta property="og:image:height" content="630">`,
     `<meta name="twitter:card" content="summary_large_image">`,
   ].filter(Boolean).join('\n');
-  let html = inject(read(file)).replace('<!--META-->', meta).replace(/<title>[^<]*<\/title>/, `<title>${attr(p.title)}</title>`);
+  let html = inject(read(p.src || file)).replace('<!--META-->', meta).replace(/<title>[^<]*<\/title>/, `<title>${attr(p.title)}</title>`);
   writeFileSync(new URL(file, OUT), html);
 }
 

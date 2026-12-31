@@ -83,16 +83,11 @@ footer p{margin:0 0 6px}
 @media(max-width:400px){.kinds button{font-size:15px}}
 #find{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 14px;margin:4px 0 10px;min-height:48px}.more{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:48px;font-weight:700;cursor:pointer}
 @media(max-width:560px){.gus{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 12px;padding:0 16px 4px}.gus button{flex:none}}
-#card{margin-top:12px}.zc{background:var(--card);border:2px solid var(--pink);border-radius:16px;padding:14px 16px}
+#card{margin-top:12px}#gosi:not(:empty){margin:18px 0 26px}.zc{background:var(--card);border:2px solid var(--pink);border-radius:16px;padding:14px 16px}
 .zc h2{margin:0 0 8px}.zc dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 12px;font-size:15px}.zc dt{color:var(--mute)}.zc dd{margin:0;font-weight:600}
 .zi{display:flex;width:100%;align-items:center;gap:10px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:6px;cursor:pointer;min-height:48px}
 .zi b{flex:1}.zi span{font-size:14px;color:var(--mute)}.zi i{width:10px;height:10px;border-radius:50%;flex:none}.zi em{font-style:normal;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
-/* 고시공고 페이지 안에 들어갈 때(?embed=1): 지도와 단추만 보여요 */
-.embed header,.embed footer,.embed #gus,.embed #lh,.embed .hint,.embed #find,.embed #list{display:none}
-.embed main{padding:0!important;max-width:none}.embed,.embed body{background:transparent}.embed body{overflow:hidden}.embed #map{height:440px}.embed .legh{margin-bottom:4px}
-@media(max-width:560px){.embed #map{height:360px}}
 </style>
-<script>if(new URLSearchParams(location.search).has('embed')&&parent!==window)document.documentElement.classList.add('embed')</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
@@ -105,7 +100,7 @@ footer p{margin:0 0 6px}
     </div>
     <h1 id="h1"></h1>
     <p class="src" id="src">부산시 정비사업 자료와 고시 도면으로 그렸어요</p>
-    <div class="menu"><a class="link2" href="gosi.html">고시·공고 보기</a><a class="link2" href="card.html">명함</a></div>
+    <div class="menu"><a class="link2" href="busan/">부산 실거래가</a><a class="link2" href="busan/silv.html">분양권·입주권</a><a class="link2" href="gosi-all.html">전체 고시공고</a><a class="link2" href="card.html">명함</a></div>
   </div>
 </header>
 <main class="wrap" style="padding-top:22px;padding-bottom:40px">
@@ -116,6 +111,7 @@ footer p{margin:0 0 6px}
   <div class="leg" id="leg" role="group" aria-label="진행 단계 고르기"></div>
   <p class="legh" id="legh"></p>
   <div id="card"></div>
+  <div id="gosi"></div>
   <h2 id="lh"></h2><p class="hint">누르면 지도에서 보여 드려요. '위치 준비 중'은 공식 테두리를 아직 찾지 못한 곳이에요.</p>
   <input id="find" type="search" placeholder="구역 이름 찾기 (예: 사직5)" aria-label="구역 이름 찾기">
   <div id="list"><p class="empty">불러오는 중…</p></div>
@@ -124,6 +120,7 @@ footer p{margin:0 0 6px}
   <div class="wrap">
     <p id="asof"></p>
     <p>· 출처: 부산광역시 정비사업 정보(공공데이터포털), 부산광역시 고시 도면(국토교통부 토지이음), 지구단위계획구역(국토교통부 브이월드). 배경 지도 © OpenStreetMap</p>
+    <p>· 고시·공고는 부산광역시, 각 구·군청, 토지이음에 올라온 제목과 날짜를 옮기고 원문으로 연결했어요. 빠진 공고가 있을 수 있어요.</p>
     <p>· 테두리는 고시 도면과 브이월드 자료로 그린 참고용이고 법적 효력이 없어요. 정확한 경계와 단계는 담당 구청에서 확인해 주세요.</p>
     <div class="office" id="office"></div>
   </div>
@@ -142,17 +139,28 @@ const dot=d=>d.replace(/-/g,'.');
 const S=[['준비·추진위','#66707C',/추진위|정비계획|해제|해산/],['조합설립','#1769C7',/조합설립/],['심의·사업시행','#7A3FB0',/심의|사업시행/],['관리처분·착공','#C4532A',/관리처분|착공/],['준공·이전고시','#1A7A40',/준공|이전/]];
 const cls=s=>S.find(x=>x[2].test(s))||S[0],SAY={'추진위원회 구성':'추진위원회','건축심의 및 통합심의':'건축심의','사업시행계획인가':'사업시행인가','관리처분계획':'관리처분인가','정비계획 수립 및 정비구역 지정':'구역 지정'};
 const say=s=>SAY[s]||s;
-const EM=document.documentElement.classList.contains('embed'),tell=m=>EM&&parent.postMessage({map:1,...m},location.origin);
-let M,Z=[],LY=[],GU='',ST=-1,KD='',shown=40,NOW=-1;
+let M,Z=[],LY=[],GU='',ST=-1,KD='',shown=40;
 // 사업 종류: 재개발 / 재건축 / 소규모(가로주택·소규모재개발·소규모재건축, 소규모주택정비법)
 const KS=[['','전체'],['재개발','재개발'],['재건축','재건축'],['소규모','소규모']],okK=(z,k=KD)=>!k||(k==='소규모'?!/^재(개발|건축)$/.test(z.k):z.k===k),okG=(z,g=GU)=>!g||z.gu===g;
 const inGu=()=>Z.map((z,i)=>[z,i]).filter(([z])=>okG(z)&&okK(z)),okS=z=>ST<0||cls(z.s)===S[ST],LV=()=>inGu().filter(([z])=>okS(z));
-const tap=i=>{show(i);if(Z[i].g)tell({gu:Z[i].gu,zone:Z[i].g})};
-function show(i,fly){
-  const z=Z[i],c=cls(z.s)[1];NOW=i;
-  $('card').innerHTML=`<div class="zc" style="border-color:${c}"><h2>${esc(z.n)} ${esc(z.k)}</h2><dl>${z.gu?`<dt>구</dt><dd>${esc(z.gu)}</dd>`:''}<dt>진행 단계</dt><dd>${esc(say(z.s))}</dd>${z.a?`<dt>구역 면적</dt><dd>${z.a.toLocaleString()}㎡ (약 ${Math.round(z.a/3.3058).toLocaleString()}평)</dd>`:''}${z.h?`<dt>세대수</dt><dd>${z.h.toLocaleString()}세대</dd>`:''}${z.c?`<dt>시공사</dt><dd>${esc(z.c)}</dd>`:''}${z.l?`<dt>위치</dt><dd>${esc(z.l)}</dd>`:''}${z.src?`<dt>테두리</dt><dd>${esc(z.src)}</dd>`:''}</dl>${z.g?`<a class="go" href="gosi.html?gu=${encodeURIComponent(z.gu)}&zone=${encodeURIComponent(z.g)}">이 구역 고시·공고 ${z.gn}건 보기 ›</a>`:''}</div>`;
+// 고른 구역의 고시·공고 (gosi.json 은 처음 구역을 누를 때 한 번만 받아요)
+let NOW=-1,more=10,GJ;const all=()=>GJ||=fetch('gosi.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>d.items);
+const link=(h,t)=>`<a class="go" target="_blank" rel="noopener noreferrer" href="${h}">${t}</a>`;
+function item(x){return `<article class="nitem"><div class="meta"><span class="kind${x.y==='고시'?'':' n'}">${esc(x.y)}</span><span>${dot(x.d)}</span>${x.s?`<span class="step">${esc(x.s)}</span>`:''}</div><b>${esc(x.t)}</b><small>${[x.n,x.o].filter(Boolean).map(esc).join(' · ')}</small><small>${x.b?link(`https://www.busan.go.kr/nbgosi/view?sno=${+x.b}&gosiGbn=${esc(x.bg)}`,'부산시 원문 보기'):''}${x.e?link(`https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=${+x.e}`,'토지이음 원문 보기'):''}${x.m?link(`https://eminwon.${esc(x.h)}.go.kr/emwp/gov/mogaha/ntis/web/ofr/action/OfrAction.do?jndinm=OfrNotAncmtEJB&amp;context=NTIS&amp;method=selectOfrNotAncmt&amp;methodnm=selectOfrNotAncmtRegst&amp;homepage_pbs_yn=Y&amp;subCheck=Y&amp;not_ancmt_mgt_no=${esc(x.m)}`,`${esc(x.g[0]||'구청')} 원문 보기`):''}</small></article>`}
+async function news(i){const z=Z[i],h=n=>`<h2>${esc(z.n)} 고시·공고${n}</h2>`;
+  if(!z.g){$('gosi').innerHTML=h('')+'<p class="hint">이 구역 이름으로 모은 고시·공고가 아직 없어요.</p>';return}
+  if(!$('gosi').innerHTML)$('gosi').innerHTML=h(` ${z.gn}건`)+'<p class="hint">불러오는 중…</p>';
+  let A;try{A=await all()}catch(e){GJ=null;if(NOW===i)$('gosi').innerHTML=h('')+'<p class="hint">공고를 불러오지 못했어요. 잠시 후 구역을 다시 눌러 주세요.</p>';return}
+  if(NOW!==i)return;const L=A.filter(x=>x.z===z.g&&x.g.includes(z.gu));
+  $('gosi').innerHTML=h(` ${L.length}건`)+'<p class="hint">맨 위가 가장 최근이에요.</p>'+L.slice(0,more).map(item).join('')+(L.length>more?`<button type="button" class="more">공고 더 보기 (${L.length-more}건 남음)</button>`:'')}
+$('gosi').onclick=e=>{if(e.target.closest('.more')){more+=20;news(NOW)}};
+const tap=i=>{show(i);$('card').scrollIntoView({block:'nearest',behavior:'smooth'})};
+const clear=()=>{NOW=-1;$('card').innerHTML=$('gosi').innerHTML='';LY.forEach(l=>l.p.setStyle({weight:3,fillOpacity:.2}))};
+function show(i,fly){if(NOW!==i){NOW=i;more=10;$('gosi').innerHTML='';news(i)}
+  const z=Z[i],c=cls(z.s)[1];
+  $('card').innerHTML=`<div class="zc" style="border-color:${c}"><h2>${esc(z.n)} ${esc(z.k)}</h2><dl>${z.gu?`<dt>구</dt><dd>${esc(z.gu)}</dd>`:''}<dt>진행 단계</dt><dd>${esc(say(z.s))}</dd>${z.a?`<dt>구역 면적</dt><dd>${z.a.toLocaleString()}㎡ (약 ${Math.round(z.a/3.3058).toLocaleString()}평)</dd>`:''}${z.h?`<dt>세대수</dt><dd>${z.h.toLocaleString()}세대</dd>`:''}${z.c?`<dt>시공사</dt><dd>${esc(z.c)}</dd>`:''}${z.l?`<dt>위치</dt><dd>${esc(z.l)}</dd>`:''}${z.src?`<dt>테두리</dt><dd>${esc(z.src)}</dd>`:''}</dl></div>`;
   LY.forEach(l=>l.p.setStyle({weight:l.i===i?5:3,fillOpacity:l.i===i?.38:.2}));
-  const l=LY.find(l=>l.i===i);if(l&&fly){M.fitBounds(l.p.getBounds(),{padding:[60,60],maxZoom:17});EM||$('map').scrollIntoView({block:'center',behavior:'smooth'})}else if(fly&&!EM)$('card').scrollIntoView({block:'center',behavior:'smooth'});
+  const l=LY.find(l=>l.i===i);if(l&&fly){M.fitBounds(l.p.getBounds(),{padding:[60,60],maxZoom:17});$('map').scrollIntoView({block:'center',behavior:'smooth'})}else if(fly)$('card').scrollIntoView({block:'center',behavior:'smooth'});
 }
 $('list').onclick=e=>{if(e.target.closest('.more')){shown+=60;return list()}const b=e.target.closest('.zi');if(b)show(+b.dataset.i,1)};
 $('find').oninput=()=>{shown=40;list()};
@@ -160,39 +168,32 @@ function list(){const q=$('find').value.replace(/\s/g,''),A=LV().filter(([z])=>!
   $('list').innerHTML=A.slice(0,shown).map(([z,i])=>`<button type="button" class="zi" data-i="${i}"><i style="background:${cls(z.s)[1]}"></i><b>${esc(z.n)} ${esc(z.k)}</b>${z.p?'':'<em>위치 준비 중</em>'}<span>${esc(say(z.s))}</span></button>`).join('')+(A.length>shown?`<button type="button" class="more">더 보기 (${A.length-shown}곳 남음)</button>`:'')||'<p class="empty">찾는 구역이 없어요</p>'}
 // 단계 단추: 누르면 그 단계만 남고, 다시 누르면 모두 보여요
 function legend(){const A=inGu();$('leg').innerHTML=S.map(([n,c],k)=>{const m=A.filter(([z])=>cls(z.s)===S[k]).length;return `<button type="button" data-k="${k}" style="--c:${c}" aria-pressed="${ST===k}"${m||ST===k?'':' disabled'}><i style="background:${c}"></i>${n}<small>${m}</small></button>`}).join('');
-  $('legh').textContent=ST<0?'단계를 누르면 그 단계 구역만 남아요.':`${S[ST][0]} 구역만 보고 있어요. 한 번 더 누르면 모두 보여요.`;
+  $('legh').textContent=ST<0?'지도에서 구역을 누르면 그 구역 고시·공고가 나와요. 단계를 누르면 그 단계 구역만 남아요.':`${S[ST][0]} 구역만 보고 있어요. 한 번 더 누르면 모두 보여요.`;
   LY.forEach(l=>{const v=okS(Z[l.i])&&okK(Z[l.i]);[l.p,l.m].forEach(x=>v?x.addTo(M):x.remove())})}
-$('leg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k;ST=ST===k?-1:k;$('card').innerHTML='';LY.forEach(l=>l.p.setStyle({weight:3,fillOpacity:.2}));pick(GU)};
+$('leg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k;ST=ST===k?-1:k;clear();pick(GU)};
 function bars(){const n={};Z.forEach(z=>{if(z.gu)n[z.gu]=(n[z.gu]||0)+okK(z)});
   $('kinds').innerHTML=KS.map(([k,t])=>{const c=Z.filter(z=>okG(z)&&okK(z,k)).length;return `<button type="button" data-k="${k}" aria-pressed="${KD===k}"${c||KD===k?'':' disabled'}>${t}<small>${c}곳</small></button>`}).join('');
   const x=$('gus').scrollLeft;$('gus').innerHTML=[['','부산 전체',Z.filter(z=>okK(z)).length],...Object.keys(n).sort((a,b)=>(b==='동래구')-(a==='동래구')||a.localeCompare(b,'ko')).map(g=>[g,g,n[g]])].map(([g,t,c])=>`<button type="button" data-g="${esc(g)}"${c||g===GU?'':' disabled style="opacity:.45"'}>${esc(t)}<small>${c}</small></button>`).join('');$('gus').scrollLeft=x;$('key').hidden=!!KD;$('key').style.display=KD?'none':''}
 const url=()=>{const q=[GU&&'gu='+encodeURIComponent(GU),KD&&'kind='+encodeURIComponent(KD)].filter(Boolean).join('&');history.replaceState(null,'',q?'?'+q:location.pathname)};
-$('kinds').onclick=e=>{const b=e.target.closest('button');if(!b)return;KD=b.dataset.k;$('card').innerHTML='';if(ST>=0&&!inGu().some(([z])=>okS(z)))ST=-1;LY.forEach(l=>l.p.setStyle({weight:3,fillOpacity:.2}));pick(GU,1);url()};
+$('kinds').onclick=e=>{const b=e.target.closest('button');if(!b)return;KD=b.dataset.k;clear();if(ST>=0&&!inGu().some(([z])=>okS(z)))ST=-1;pick(GU,1);url()};
 function pick(gu,fit){GU=gu;shown=40;bars();legend();const A=LV(),on=A.filter(([z])=>z.p),nm=(gu||'부산')+(KD?' '+KD:'')+(ST<0?'':' '+S[ST][0]);
   $('h1').innerHTML=`${esc(gu||'부산')} ${KD==='소규모'?'소규모 정비사업':KD||'재개발·재건축'}<br>어디까지 왔대?`;$('lh').textContent=`${nm} ${A.length}곳`;$('src').textContent=`부산시 자료 ${dot(D.day)} 기준 · ${on.length?`${A.length}곳 가운데 ${on.length}곳을 지도에 그렸어요`:`${A.length}곳, 아직 테두리가 없어 아래 목록으로 보여 드려요`}`;
   document.querySelectorAll('#gus button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===gu));document.querySelector('#gus [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'});list();
   if(M&&fit&&on.length){const s=new Set(on.map(v=>v[1]));M.fitBounds(L.featureGroup(LY.filter(l=>s.has(l.i)).map(l=>l.p)).getBounds(),{padding:[30,30]})}}
-$('gus').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('card').innerHTML='';if(ST>=0&&!Z.some(z=>okG(z,b.dataset.g)&&okK(z)&&okS(z)))ST=-1;pick(b.dataset.g,1);url()};
+$('gus').onclick=e=>{const b=e.target.closest('button');if(!b)return;clear();if(ST>=0&&!Z.some(z=>okG(z,b.dataset.g)&&okK(z)&&okS(z)))ST=-1;pick(b.dataset.g,1);url()};
 let D;
-// 고시공고 페이지와 말 주고받기: 구·구역을 고르면 서로 따라 움직여요
-if(EM){new ResizeObserver(()=>tell({h:Math.ceil(document.querySelector('main').getBoundingClientRect().height)})).observe(document.querySelector('main'));
-  $('card').onclick=e=>{if(e.target.closest('a.go')){e.preventDefault();tell({see:1})}};
-  addEventListener('message',e=>{const m=e.data;if(e.origin!==location.origin||e.source!==parent||!m||!m.sync||!M)return;
-    const i=m.zone?Z.findIndex(z=>z.g===m.zone&&(!m.gu||z.gu===m.gu)):-1;if(i>=0&&i===NOW&&GU===m.gu)return;
-    if(i>=0&&!(okK(Z[i])&&okS(Z[i]))){KD='';ST=-1}
-    NOW=-1;$('card').innerHTML='';LY.forEach(l=>l.p.setStyle({weight:3,fillOpacity:.2}));pick(m.gu,i<0||!Z[i].p);if(i>=0)show(i,!m.stay);
-  })}
 fetch('zones.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   D=d;Z=d.items;$('asof').textContent='마지막 확인 '+dot(d.day);
   const n={};Z.forEach(z=>{if(z.gu)n[z.gu]=(n[z.gu]||0)+1});
-  const Q=new URLSearchParams(location.search),zq=Q.get('zone'),gq=Q.get('gu')||'',g0=n[gq]?gq:'',i=zq?Z.findIndex(z=>z.n===zq&&(!g0||z.gu===g0)):-1;
+  const Q=new URLSearchParams(location.search),zq=Q.get('zone'),gq=Q.get('gu')||'',g0=n[gq]?gq:'',i=zq?Z.findIndex(z=>(z.n===zq||z.g===zq)&&(!g0||z.gu===g0)):-1;
+  if(zq&&i<0){location.replace('gosi-all.html'+location.search);return} // 지도 자료에 없는 구역은 전체 목록에서
   if(KS.some(x=>x[0]===Q.get('kind'))&&!zq)KD=Q.get('kind');
   if(!window.L){pick(g0);$('map').innerHTML='<p class="empty">지도를 불러오지 못했어요. 아래 목록을 봐 주세요.</p>';return}
   M=L.map('map',{zoomSnap:.5,wheelPxPerZoomLevel:90});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(M);
   Z.forEach((z,i)=>{if(!z.p)return;const c=cls(z.s)[1],one=z.o?[z.p,...z.o]:[z.p],p=L.polygon(z.more?[one,...z.more]:one,{color:c,weight:3,dashArray:z.k==='재건축'?'8 6':null,fillColor:c,fillOpacity:.2}).addTo(M).on('click',()=>tap(i));
     const m=L.marker(z.at||p.getBounds().getCenter(),{keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="zl${z.k==='재건축'?' rb':''}" title="${esc(z.n)}"><b style="background:${c}">${esc(z.n.replace(/\(.*/,''))}</b><span>${esc(z.k)} · ${esc(say(z.s))}</span></div>`})}).addTo(M).on('click',()=>tap(i));LY.push({i,p,m})});
   const far=()=>{const v=M.getZoom();$('map').classList.toggle('far',v<15);$('map').classList.toggle('dots',v<13)};M.on('zoomend',far);
-  pick(g0,1);far();if(i>=0)show(i,1);tell({ready:1});
+  pick(g0,1);far();if(i>=0)show(i,1);
 }).catch(()=>{$('list').innerHTML='<p class="empty">구역을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>'});
 });
 </script>
