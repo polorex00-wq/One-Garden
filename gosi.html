@@ -70,6 +70,7 @@ footer p{margin:0 0 6px}
 #toast.on{opacity:1}
 @media(max-width:560px){.stat b{font-size:20px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+#zmap{display:block;width:100%;height:640px;border:0;margin:4px 0 14px;color-scheme:inherit}#zmap[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -87,6 +88,7 @@ footer p{margin:0 0 6px}
 </header>
 <main class="wrap" style="padding-top:28px;padding-bottom:40px">
   <div class="chips" id="gus"></div>
+  <iframe id="zmap" src="zone-map.html?embed=1" title="부산 재개발·재건축 구역 지도" hidden></iframe>
   <div class="zbox" id="zbox" hidden><p>구역을 누르면 그 구역 공고만 모아 보여요</p><div class="zones" id="zones"></div></div>
   <input id="q" type="search" placeholder="구역·내용 검색 (예: 사직4, 관리처분)" aria-label="고시공고 검색">
   <div id="head"></div>
@@ -113,8 +115,15 @@ $('office').textContent=[O.name,O.ceo&&'대표 '+O.ceo,O.regNo&&'등록번호 '+
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)};
 $('shareTop').onclick=async()=>{try{if(navigator.share)await navigator.share({title:document.title,url:location.href});else{await navigator.clipboard.writeText(document.title+' '+location.href);toast('링크를 복사했어요')}}catch(e){}};
 const day=n=>new Date(Date.now()+9*36e5-n*864e5).toISOString().slice(0,10),dot=d=>d.replace(/-/g,'.');
-const go=(gu,z)=>{st.gu=gu;st.z=z;st.shown=20;const u=new URLSearchParams();if(gu)u.set('gu',gu);if(z)u.set('zone',z);history.pushState(null,'',u.size?'?'+u:location.pathname);render()};
-addEventListener('popstate',()=>{const p=new URLSearchParams(location.search);st.gu=p.get('gu')||'';st.z=p.get('zone')||'';st.shown=20;render()});
+const go=(gu,z,stay)=>{st.gu=gu;st.z=z;st.shown=20;const u=new URLSearchParams();if(gu)u.set('gu',gu);if(z)u.set('zone',z);history.pushState(null,'',u.size?'?'+u:location.pathname);render();sync(stay)};
+// 구역 지도: 위에서 구·구역을 고르면 지도가 따라 움직이고, 지도에서 구역을 누르면 아래에 그 구역 공고만 보여요
+const mp=$('zmap'),sync=stay=>mp.contentWindow?.postMessage({sync:1,gu:st.gu,zone:st.z,stay},location.origin);mp.hidden=false;
+addEventListener('message',e=>{const m=e.data;if(e.origin!==location.origin||e.source!==mp.contentWindow||!m||!m.map)return;
+  if(m.h)mp.style.height=m.h+'px';
+  if(m.ready&&(st.gu||st.z))sync();
+  if(m.see)$('head').scrollIntoView({block:'start',behavior:'smooth'});
+  if(m.zone&&(m.zone!==st.z||m.gu!==st.gu)){if(st.q){st.q='';$('q').value=''}go(m.gu,m.zone,1)}});
+addEventListener('popstate',()=>{const p=new URLSearchParams(location.search);st.gu=p.get('gu')||'';st.z=p.get('zone')||'';st.shown=20;render();sync()});
 function render(){
   $('gus').innerHTML=[['',`부산 전체 ${A.length}`],...GU.map(([g,n])=>[g,`${g} ${n}`])].map(([g,t])=>`<button type="button" class="chip" data-g="${esc(g)}" aria-pressed="${g===st.gu}">${esc(t)}</button>`).join('');
   const G=st.gu?A.filter(x=>x.g.includes(st.gu)):A,zs={};
