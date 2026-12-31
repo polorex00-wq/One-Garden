@@ -117,6 +117,7 @@ copy('data/news.json', 'news.json');
 if (cfg.shop) copy('data/shop.json', 'shop.json');
 copy('data/h', 'h');
 copy('config.json');
+copy('zone-collect.html'); // 구역 테두리 받는 도구(검색 안 됨, 어디에도 연결 안 함)
 
 // 카톡 미리보기 그림: 직접 올린 og*.png 가 있으면 그것을 쓰고, 없으면 크롬으로 만들어요
 const chrome = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'].find(b => { try { execFileSync('which', [b], { stdio: 'ignore' }); return true; } catch { return false; } });

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>부산 구역 테두리 받기</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fdf7f4;color:#231815;font:17px/1.6 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:640px;margin:0 auto;padding:36px 18px 60px}h1{font-size:28px;line-height:1.3;margin:0 0 8px}
+.box{background:#fff;border:1px solid #ecd9d0;border-radius:16px;padding:20px;margin-top:18px}
+label{display:block;font-weight:700;margin-bottom:6px}
+input{width:100%;font:inherit;padding:13px;border:1.5px solid #c9b3a8;border-radius:10px}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;background:#C4532A;color:#fff;padding:14px 20px;margin-top:14px;width:100%;cursor:pointer}button:disabled{opacity:.5}
+.bar{height:12px;background:#f1e2da;border-radius:9px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;width:0;background:#C4532A}
+small{color:#7a665d}#names{max-height:260px;overflow:auto;font-size:15px;margin:10px 0 0;padding-left:20px}[hidden]{display:none}
+</style>
+</head>
+<body><main>
+<h1>부산 재개발·재건축<br>구역 테두리 받기</h1>
+<div>브이월드(국토교통부)에서 부산 구역 테두리를 받아 파일 하나로 저장해요.</div>
+<form class="box" id="f">
+<label for="k">브이월드 개발키(인증키)</label>
+<input id="k" type="password" autocomplete="off" spellcheck="false" placeholder="여기에 붙여 넣기" required>
+<small>키는 브이월드에만 보내고, 이 페이지에도 저장 파일에도 남기지 않아요.</small>
+<button id="go">받기 시작</button>
+</form>
+<div class="box" id="p" hidden><b id="msg">준비하고 있어요</b><div class="bar"><i id="b"></i></div><div id="sub"></div><button id="save" type="button" hidden>파일 저장하기</button><ol id="names"></ol></div>
+</main>
+<script>
+const $=i=>document.getElementById(i),LAYER='LT_C_UPISUQ161',KW=/재개발|재건축|정비|촉진|주거환경|도시환경/;
+let key='',n=0,found=new Map(),done=0,all=0,errs=[],stop='';
+// 브이월드 데이터 API(JSONP). 키는 요청에만 써요
+function call(o){return new Promise(res=>{const cb='vw'+(++n),s=document.createElement('script');let t;
+ const end=v=>{clearTimeout(t);window[cb]=()=>{};s.remove();res(v)};
+ window[cb]=d=>end(d&&d.response||{status:'ERROR',error:{code:'EMPTY'}});s.onerror=()=>end({status:'ERROR',error:{code:'NET',text:'연결 실패'}});t=setTimeout(()=>end({status:'ERROR',error:{code:'NET',text:'시간 초과'}}),25000);
+ s.src='https://api.vworld.kr/req/data?'+new URLSearchParams({service:'data',version:'2.0',request:'GetFeature',format:'json',errorFormat:'json',size:'1000',page:'1',data:LAYER,crs:'EPSG:4326',domain:location.origin,key,callback:cb,...o});document.head.append(s)})}
+const round=c=>typeof c[0]==='number'?[+c[0].toFixed(6),+c[1].toFixed(6)]:c.map(round);
+async function tile([x0,y0,x1,y1],deep=0){
+ if(stop)return;let r;
+ for(let i=0;i<3;i++){r=await call({geomFilter:`BOX(${x0},${y0},${x1},${y1})`});if(r.error?.code!=='NET')break;await new Promise(q=>setTimeout(q,1500))}
+ if(r.status==='NOT_FOUND')return;
+ if(r.status!=='OK'){const c=r.error?.code||'?',m=`${c} ${r.error?.text||''}`.trim();
+  if(/KEY|OVER_REQUEST|LIMIT/.test(c)){stop=m;return}
+  if(c!=='NET'&&deep<2){const mx=(x0+x1)/2,my=(y0+y1)/2;for(const q of [[x0,y0,mx,my],[mx,y0,x1,my],[x0,my,mx,y1],[mx,my,x1,y1]])await tile(q.map(v=>+v.toFixed(5)),deep+1);return}
+  errs.push(m);return}
+ const add=r=>{for(const f of r.result?.featureCollection?.features||[]){const g=f.geometry;if(!g)continue;const id=f.id||JSON.stringify(f.properties);if(!found.has(id))found.set(id,{id,p:f.properties,g:{type:g.type,c:round(g.coordinates)}})}};
+ add(r);for(let p=2;p<=(+r.page?.total||1);p++)add(await call({geomFilter:`BOX(${x0},${y0},${x1},${y1})`,page:String(p)}))}
+const nameOf=f=>Object.entries(f.p).filter(([k])=>/nm|name/i.test(k)).map(([,v])=>v).join(' ');
+function show(){const L=[...found.values()].filter(f=>KW.test(Object.values(f.p).join(' ')));$('b').style.width=(all?done/all*100:0)+'%';$('sub').textContent=`찾은 구역 ${found.size}곳, 그중 재개발·재건축 이름 ${L.length}곳`;return L}
+function save(){const u=URL.createObjectURL(new Blob([JSON.stringify({day:new Date().toISOString().slice(0,10),layer:LAYER,errs:[...new Set(errs)],items:[...found.values()]})],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='busan-zones.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),9e3)}
+$('save').onclick=save;
+$('f').onsubmit=async e=>{e.preventDefault();key=$('k').value.trim();if(!key)return;$('go').disabled=true;$('p').hidden=false;$('save').hidden=true;$('names').innerHTML='';found=new Map();done=0;errs=[];stop='';
+ $('msg').textContent='받는 중이에요. 이 창을 닫지 마세요 (몇 분 걸려요)';
+ const T=[];for(let x=128.74;x<129.32;x+=.03)for(let y=34.96;y<35.4;y+=.027)T.push([x,y,x+.03,y+.027].map(v=>+v.toFixed(5)));
+ all=T.length;const q=[...T];await tile(q.shift());done++;show();if(!found.size&&errs.some(e=>e.startsWith('NET')))stop='브이월드에 연결이 안 돼요 ('+errs[0]+')';
+ if(!stop)await Promise.all([1,2,3,4].map(async()=>{while(q.length&&!stop){await tile(q.shift());done++;show()}}));
+ const L=show();$('go').disabled=false;key='';
+ if(stop){$('msg').textContent='받지 못했어요';$('sub').textContent='이 글자를 Claude에게 알려 주세요: '+stop;return}
+ const bad=errs.length;
+ if(!found.size){$('msg').textContent='받은 구역이 없어요';$('sub').textContent='이 글자를 Claude에게 알려 주세요: '+([...new Set(errs)].slice(0,3).join(' / ')||'결과 없음');return}
+ $('msg').textContent='다 받았어요! 내려받은 파일을 대화창에 올려 주세요'+(bad?` (못 받은 칸 ${bad}곳)`:'');$('save').hidden=false;
+ for(const f of L.slice(0,500)){const li=document.createElement('li');li.textContent=nameOf(f);$('names').append(li)}
+ save()};
+</script>
+</body></html>
