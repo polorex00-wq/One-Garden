@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, BUSAN, short, baseDong, ROOT } from './config.mjs';
 import { zoneOf, stepOf } from './zone.mjs';
+import { stepDates, STEPS } from './steps.mjs';
 
 const cfg = loadConfig();
 // 워크플로가 '올릴지 말지' 알 수 있게 알려 줘요
@@ -109,6 +110,11 @@ if (PAGES['zone-map.html']) {
     || one(dong.filter(([n]) => n.length > 2 && x.n.startsWith(n.slice(0, -1))).map(v => v[1])) || '';
   const items = d.items.filter(x => !/^해제/.test(x.s)).map(x => { const s = sh[`${x.n} ${x.k}`], gu = guOf(x, s), g = /재개발|재건축/.test(x.k) && !/소규모/.test(x.k) && cnt[`${gu} ${x.n}`] ? x.n : ''; return { ...x, gu, ...(s ? { p: s.p, o: s.o, more: s.more, src: s.src, at: s.at } : {}), ...(g ? { g, gn: cnt[`${gu} ${g}`] } : {}) }; })
     .sort((a, b) => !a.p - !b.p || a.n.localeCompare(b.n, 'ko', { numeric: true }));
+  // 단계별 날짜: 시 자료가 먼저, 없으면 고시가 나온 날. 줄: [단계, 날짜], ds=1 이면 시 자료
+  const NEWS = {}, SD = existsSync(new URL('assets/zone-steps.json', ROOT)) ? JSON.parse(read('assets/zone-steps.json')) : {};
+  if (existsSync(new URL('gosi.json', OUT))) for (const x of JSON.parse(readFileSync(new URL('gosi.json', OUT), 'utf8')).items) if (x.z) for (const g of x.g) (NEWS[`${g} ${x.z}`] ||= []).push(x);
+  for (const x of items) { const c = SD[`${x.n} ${x.k}`], both = items.some(y => y !== x && y.gu === x.gu && y.n === x.n), t = c?.length ? c : x.g ? stepDates(x, NEWS[`${x.gu} ${x.g}`] || [], both) : []; if (t.length) { x.dt = t; if (c?.length) x.ds = 1; } }
+  console.log('단계 날짜', items.filter(x => x.dt).length, '곳', STEPS.map((n, i) => `${n} ${items.filter(x => x.dt?.some(v => v[0] === i)).length}`).join(', '));
   console.log('구역 지도', items.length, '곳, 테두리', items.filter(x => x.p).length, '· 구 모름', items.filter(x => !x.gu).map(x => x.n).join(', '));
   writeFileSync(new URL('zones.json', OUT), JSON.stringify({ day: d.day, items }));
 }
