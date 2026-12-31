@@ -143,7 +143,7 @@ fetch('zones.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   $('list').innerHTML=Z.map((z,i)=>`<button type="button" class="zi" data-i="${i}"><i style="background:${cls(z.s)[1]}"></i><b>${esc(z.n)} ${esc(z.k)}</b>${z.p?'':'<em>위치 준비 중</em>'}<span>${esc(say(z.s))}</span></button>`).join('');
   if(!window.L){$('map').innerHTML='<p class="empty">지도를 불러오지 못했어요. 아래 목록을 봐 주세요.</p>';return}
   M=L.map('map',{scrollWheelZoom:false});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(M);
-  Z.forEach((z,i)=>{if(!z.p)return;const c=cls(z.s)[1],p=L.polygon(z.p,{color:c,weight:3,fillColor:c,fillOpacity:.2}).addTo(M).on('click',()=>show(i));
+  Z.forEach((z,i)=>{if(!z.p)return;const c=cls(z.s)[1],p=L.polygon(z.o?[z.p,...z.o]:z.p,{color:c,weight:3,fillColor:c,fillOpacity:.2}).addTo(M).on('click',()=>show(i));
     L.marker(z.at||p.getBounds().getCenter(),{keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="zl"><b style="background:${c}">${esc(z.n)}</b><span>${esc(say(z.s))}</span></div>`})}).addTo(M).on('click',()=>show(i));LY.push({i,p})});
   const far=()=>$('map').classList.toggle('far',M.getZoom()<15);M.on('zoomend',far);
   M.fitBounds(L.featureGroup(LY.map(l=>l.p)).getBounds(),{padding:[30,30]});far();

@@ -96,7 +96,7 @@ if (PAGES['zone-map.html']) {
   const d = JSON.parse(read('data/zones.json')), sh = JSON.parse(read('assets/zone-shapes.json')), cnt = {};
   if (existsSync(new URL('gosi.json', OUT))) for (const x of JSON.parse(readFileSync(new URL('gosi.json', OUT), 'utf8')).items) if (x.g.includes('동래구') && x.z) cnt[x.z] = (cnt[x.z] || 0) + 1;
   const DN = /^(낙민|신낙민|동래역|동서산장|명륜|명보|명서|명안|명장|복산|사직|수안|안락|온천|여고북로)/;
-  const items = d.items.filter(x => DN.test(x.n) || /동래구/.test(x.l)).map(x => { const s = sh[`${x.n} ${x.k}`], g = /재개발|재건축/.test(x.k) && !/소규모/.test(x.k) && cnt[x.n] ? x.n : ''; return { ...x, gu: '동래구', ...(s ? { p: s.p, src: s.src, at: s.at } : {}), ...(g ? { g, gn: cnt[g] } : {}) }; })
+  const items = d.items.filter(x => DN.test(x.n) || /동래구/.test(x.l)).map(x => { const s = sh[`${x.n} ${x.k}`], g = /재개발|재건축/.test(x.k) && !/소규모/.test(x.k) && cnt[x.n] ? x.n : ''; return { ...x, gu: '동래구', ...(s ? { p: s.p, o: s.o, src: s.src, at: s.at } : {}), ...(g ? { g, gn: cnt[g] } : {}) }; })
     .sort((a, b) => !a.p - !b.p || a.n.localeCompare(b.n, 'ko', { numeric: true }));
   console.log('구역 지도', items.length, '곳, 테두리', items.filter(x => x.p).length);
   writeFileSync(new URL('zones.json', OUT), JSON.stringify({ day: d.day, items }));
