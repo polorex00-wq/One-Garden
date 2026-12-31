@@ -164,6 +164,8 @@ async function blogBox(file, make, height = 616, tpl = 'scripts/blogbox.html') {
 }
 // 블로그 칸 색: 벽돌 주황 (아파트 이름은 검정, 금액은 주황)
 const BOX = { bg: '#C4532A', top: '#FFE6D2', tit: '#fff', price: '#B5441C', go: '#C4532A', gotx: '#fff', line: '#C4532A' };
+// 왼쪽 온천·사직 칸은 부산 전지역 칸과 한눈에 구분되게 블로그 초록
+const GREEN = { ...BOX, bg: '#1A7A40', price: '#14693A', go: '#1A7A40', line: '#1A7A40' };
 // 블로그 칸 그림(blog11-*.png)을 만들고, 같은 순위를 핸드폰용 페이지(top.html)에도 써요
 const TOPS = {};
 async function rankBox(name, make, extra = 0) {
@@ -186,7 +188,7 @@ await rankBox('left', () => {
   const end = Math.floor((Date.parse(d.updated) + 9 * 3600e3) / 864e5), from = end - 29, iso = n => new Date(n * 864e5).toISOString();
   const rows = d.D.filter(r => !(r[7] & 2) && day0 + r[5] >= from).sort((a, b) => b[4] - a[4] || b[5] - a[5])
     .filter(r => { const k = `${r[0]}|${r[1]}`; return !seen.has(k) && seen.add(k); }).slice(0, 10);
-  return { top: `${names} 최근 한 달`, title: '실거래가 TOP 10', rank: true, color: BOX, rows: rows.map(r => ({ name: d.apts[r[1]], place: [cfg.regions.length === 1 ? short(cfg.regions[0].name) : '', d.pts[r[0]][0]].filter(Boolean).join(' '), sub: `${md(iso(day0 + r[5]))} · 전용 ${Math.round(r[2])}㎡`, price: eok(r[4]), per: perPy(r[4], r[2], supOf(cfg.regions.map(x => x.code), d.pts[r[0]][0], d.apts[r[1]], r[2])) })), foot: `${md(iso(end))}까지 신고분 기준 · 국토부` };
+  return { reg: names, title: '아파트 실거래가 TOP 10', rank: true, color: GREEN, rows: rows.map(r => ({ name: d.apts[r[1]], place: [cfg.regions.length === 1 ? short(cfg.regions[0].name) : '', d.pts[r[0]][0]].filter(Boolean).join(' '), sub: `${md(iso(day0 + r[5]))} · 전용 ${Math.round(r[2])}㎡`, price: eok(r[4]), per: perPy(r[4], r[2], supOf(cfg.regions.map(x => x.code), d.pts[r[0]][0], d.apts[r[1]], r[2])) })), foot: `최근 한 달 · ${md(iso(end))}까지 신고분 · 국토부` };
 });
 // 오른쪽: 부산 전체 (scripts/busan.py 가 .busan/ 에 받아 둔 자료)
 // 아직 자료가 없는 종류(활용신청 전)는 페이지와 메뉴에서 빼요
@@ -234,15 +236,15 @@ const busan = (kind, days, head, keep = () => true) => () => {
   const rows = Object.entries(d.rows).flatMap(([gu, rs]) => rs.map(r => [...r, gu])).filter(r => r[0] >= from && keep(r))
     .sort((a, b) => b[5] - a[5] || b[0].localeCompare(a[0]))
     .filter(r => { const k = `${r[7]}|${r[1]}|${r[2]}`; return !seen.has(k) && seen.add(k); }).slice(0, 10);
-  return { ...head, rank: true, color: BOX, go: '우리 동네 순위 보기', rows: rows.map(r => ({ name: r[2], place: `${GUN[r[7]] || ''} ${r[1].replace(/(읍|면) .+리$/, '$1')}`.trim(), sub: `${md(r[0])} · 전용 ${Math.round(r[3])}㎡${kind === 'silv' ? ` · ${r[6].slice(0, 2)}` : ''}`, price: eok(r[5]), per: perPy(r[5], r[3], kind === 'silv' ? 0 : supOf([r[7]], r[1], r[2], r[3])) })), foot: `${md(end)}까지 신고분 기준 · 국토부` };
+  return { ...head, rank: true, color: BOX, go: '우리 동네 순위 보기', rows: rows.map(r => ({ name: r[2], place: `${GUN[r[7]] || ''} ${r[1].replace(/(읍|면) .+리$/, '$1')}`.trim(), sub: `${md(r[0])} · 전용 ${Math.round(r[3])}㎡${kind === 'silv' ? ` · ${r[6].slice(0, 2)}` : ''}`, price: eok(r[5]), per: perPy(r[5], r[3], kind === 'silv' ? 0 : supOf([r[7]], r[1], r[2], r[3])) })), foot: `최근 ${days === 7 ? '1주일' : '한 달'} · ${md(end)}까지 신고분 · 국토부` };
 };
-if (has('trade')) await rankBox('trade', busan('trade', 7, { heading: '시세와 정보', top: '부산 아파트 최근 1주일', title: '실거래가 TOP 10' }), 80);
-if (has('rent')) await rankBox('rent', busan('rent', 7, { top: '부산 아파트 최근 1주일', title: '전세가 TOP 10' }, r => !r[6]));
-if (has('silv')) await rankBox('silv', busan('silv', 30, { top: '부산 최근 한 달', title: '분양·입주권 TOP 10' }));
+if (has('trade')) await rankBox('trade', busan('trade', 7, { heading: '시세와 정보', reg: '부산 전지역', title: '아파트 실거래가 TOP 10' }), 80);
+if (has('rent')) await rankBox('rent', busan('rent', 7, { reg: '부산 전지역', title: '전세가 TOP 10' }, r => !r[6]));
+if (has('silv')) await rankBox('silv', busan('silv', 30, { reg: '부산 전지역', title: '분양·입주권 TOP 10' }));
 // 핸드폰용 순위 페이지: 네이버 블로그 앱에는 옆 칸이 안 보여서, 글에 링크로 걸어요
 {
   const T = [['trade', '실거래가', 'busan/', '우리 동네 실거래가 보기'], ['rent', '전세가', 'busan/rent.html', '우리 동네 전월세 보기'], ['silv', '분양·입주권', 'busan/silv.html', '분양권·입주권 더 보기'], ['left', names, './', `${names} 실거래가 더 보기`]]
-    .filter(([k]) => TOPS[k]).map(([key, tab, link, go]) => { const { top, title, foot, rows } = TOPS[key]; return { key, tab, link, go, top, title, foot, rows }; });
+    .filter(([k]) => TOPS[k]).map(([key, tab, link, go]) => { const { reg, title, foot, rows } = TOPS[key]; return { key, tab, link, go, title: `${reg} ${title}`, foot, rows }; });
   if (T.length) writeFileSync(new URL('top.html', OUT), inject(read('top.html')).replace('/*TOP*/null', () => JSON.stringify(T).replace(/</g, '\\u003c'))
     .replace('<!--META-->', ['<meta name="description" content="부산 아파트 실거래가, 전세가, 분양권 순위를 매일 새벽 새로 보여 드려요.">', '<meta property="og:title" content="오늘의 부산 아파트 순위 TOP 10">', '<meta property="og:description" content="실거래가 · 전세가 · 분양권·입주권, 매일 새벽 갱신">', site && `<meta property="og:image" content="${attr(site)}og.png">`].filter(Boolean).join('\n')));
 }

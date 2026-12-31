@@ -50,7 +50,7 @@ $('o').textContent=O.name;$('f').textContent=[O.name,O.ceo&&'대표 '+O.ceo,O.re
 const ph=O.phone||O.mobile;if(ph)$('tel').href='tel:'+ph.replace(/\D/g,'');else $('tel').remove();
 const show=(k,push)=>{const d=K.find(x=>x.key===k)||K[0];
   [...$('tabs').children].forEach(b=>b.setAttribute('aria-selected',b.dataset.k===d.key));
-  $('t').textContent=d.title;$('s').textContent=`${d.top} · ${d.foot}`;
+  $('t').textContent=d.title;$('s').textContent=d.foot;
   $('l').innerHTML=d.rows.map((r,i)=>`<li><em>${i+1}</em><b>${esc(r.name)}</b><strong>${esc(r.price)}</strong><span class="pl">${esc(r.place||'')}</span><span>${esc(r.per||'')}</span><span class="d">${esc(r.sub)}</span></li>`).join('');
   $('go').href=d.link;$('go').textContent=d.go;if(push)history.replaceState(null,'','#'+d.key)};
 $('tabs').innerHTML=K.map(d=>`<button type="button" role="tab" data-k="${d.key}">${esc(d.tab)}</button>`).join('');

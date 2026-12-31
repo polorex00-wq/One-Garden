@@ -7,6 +7,7 @@
 html,body{background:#fff;overflow:hidden}
 #b{width:340px;height:616px;border:3px solid var(--line);border-radius:28px;overflow:hidden;font-family:"Gothic A1","Noto Sans CJK KR",sans-serif;font-weight:500;color:#222;position:relative;background:#fff}
 h1{background:var(--bg);color:var(--tit);text-align:center;font:700 34px/1.25 "Gowun Batang","Noto Serif CJK KR",serif;height:116px;padding-top:17px}
+h1.big{padding-top:9px;font:800 27px/36px "Gothic A1","Noto Sans CJK KR",sans-serif;letter-spacing:-.03em;white-space:nowrap}h1.big b{display:block;font-size:47px;line-height:60px;letter-spacing:-.04em;color:var(--reg,var(--tit))}h1.big.tag{padding-top:0}h1.big.tag b{background:var(--tagbg);color:var(--tagtx);line-height:66px;height:66px;margin-bottom:6px}
 h1 small{display:block;font-size:27px;color:var(--top)}
 .r{height:92px;padding:11px 20px 0;border-top:2px solid #E6EBDC}
 .r:first-of-type{border-top:0}
@@ -43,7 +44,7 @@ for(const[k,v]of Object.entries(D.color||{}))document.documentElement.style.setP
 if(D.rank&&D.rows[0].sub)document.body.className=D.rows[0].per?'w p':'w';
 const h=document.getElementById('h');
 if(D.heading){h.textContent=D.heading;h.hidden=false}
-document.getElementById('b').innerHTML=`<h1><small>${esc(D.top)}</small>${esc(D.title)}</h1>`+
+document.getElementById('b').innerHTML=(D.reg?`<h1 class="big${D.tag?' tag':''}"><b>${esc(D.reg)}</b>${esc(D.title)}</h1>`:`<h1><small>${esc(D.top)}</small>${esc(D.title)}</h1>`)+
  (D.rank?D.rows.map((r,i)=>`<div class="k"><em class="t${i+1}">${i+1}</em>${r.sub?`<div><b>${esc(r.name)}</b><p><i>${esc(r.sub)}</i><strong>${esc(r.price)}</strong></p>${r.per?`<p class="per"><i>${esc(r.place||'')}</i><span>${esc(r.per)}</span></p>`:''}</div>`:`<b>${esc(r.name)}</b><strong>${esc(r.price)}</strong>`}</div>`):
  D.rows.map(r=>`<div class="r"><b>${esc(r.name)}</b><p><i>${esc(r.sub)}</i><strong class="${r.hot?'hot':''}">${r.hot?'▲':''}${esc(r.price)}</strong></p></div>`)).join('')+
  `<div class="go">${esc(D.go||"전체 보기")} ›</div><div class="n">${esc(D.foot)}</div>`;
