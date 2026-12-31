@@ -77,6 +77,10 @@ footer p{margin:0 0 6px}
 .zl b{display:block;color:#fff;font-size:14px;padding:3px 10px}.zl span{display:block;padding:3px 9px}
 .far .zl span{display:none}.far .zl b{font-size:12px;padding:2px 7px}
 .leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 2px 16px;font-size:14px;color:var(--mute);font-weight:600}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.dots .zl{border-radius:50%;box-shadow:0 0 0 2px #fff,0 1px 4px #0006}.dots .zl b{font-size:0;padding:0;width:11px;height:11px}.dots .zl span{display:none}
+.gus{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.gus button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:700;cursor:pointer;min-height:40px}.gus button[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:var(--on)}.gus small{opacity:.7;font-weight:600;margin-left:3px}
+#find{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 14px;margin:4px 0 10px;min-height:48px}.more{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:48px;font-weight:700;cursor:pointer}
+@media(max-width:560px){.gus{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 12px;padding:0 16px 4px}.gus button{flex:none}}
 #card{margin-top:12px}.zc{background:var(--card);border:2px solid var(--pink);border-radius:16px;padding:14px 16px}
 .zc h2{margin:0 0 8px}.zc dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 12px;font-size:15px}.zc dt{color:var(--mute)}.zc dd{margin:0;font-weight:600}
 .zi{display:flex;width:100%;align-items:center;gap:10px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:6px;cursor:pointer;min-height:48px}
@@ -98,17 +102,19 @@ footer p{margin:0 0 6px}
   </div>
 </header>
 <main class="wrap" style="padding-top:22px;padding-bottom:40px">
+  <div class="gus" id="gus" role="group" aria-label="구 고르기"></div>
   <div id="map" aria-label="재개발·재건축 구역 지도"></div>
   <div class="leg" id="leg"></div>
   <div id="card"></div>
-  <h2 id="lh"></h2><p class="hint">누르면 지도에서 보여 드려요. '위치 준비 중'은 공식 도면을 아직 구하지 못한 곳이에요.</p>
+  <h2 id="lh"></h2><p class="hint">누르면 지도에서 보여 드려요. '위치 준비 중'은 공식 테두리를 아직 찾지 못한 곳이에요.</p>
+  <input id="find" type="search" placeholder="구역 이름 찾기 (예: 사직5)" aria-label="구역 이름 찾기">
   <div id="list"><p class="empty">불러오는 중…</p></div>
 </main>
 <footer>
   <div class="wrap">
     <p id="asof"></p>
-    <p>· 출처: 부산광역시 정비사업 정보(공공데이터포털), 부산광역시 고시 도면(국토교통부 토지이음). 배경 지도 © OpenStreetMap</p>
-    <p>· 테두리는 고시 도면을 옮겨 그린 참고용이고 법적 효력이 없어요. 정확한 경계와 단계는 담당 구청에서 확인해 주세요.</p>
+    <p>· 출처: 부산광역시 정비사업 정보(공공데이터포털), 부산광역시 고시 도면(국토교통부 토지이음), 지구단위계획구역(국토교통부 브이월드). 배경 지도 © OpenStreetMap</p>
+    <p>· 테두리는 고시 도면과 브이월드 자료로 그린 참고용이고 법적 효력이 없어요. 정확한 경계와 단계는 담당 구청에서 확인해 주세요.</p>
     <div class="office" id="office"></div>
   </div>
 </footer>
@@ -116,7 +122,6 @@ footer p{margin:0 0 6px}
 <script>
 T.boot(CFG=>{
 const O=CFG.office,$=id=>document.getElementById(id),esc=T.esc;
-$('h1').innerHTML='동래구 재개발·재건축<br>어디까지 왔대?';
 $('oname').textContent=O.logo?'':O.name;
 if(O.logo){$('logo').innerHTML=`<img alt="${esc(O.name)} 로고" src="${esc(O.logo)}">`;document.querySelector('link[rel=icon]').href=O.logo}else $('logo').remove();
 const PH=O.phone||O.mobile||'';$('callNo').textContent=PH;if(PH)$('call').href='tel:'+PH.replace(/[^0-9]/g,'');else $('call').remove();
@@ -129,25 +134,34 @@ const S=[['준비·추진위','#66707C',/추진위|정비계획|해제|해산/],
 const cls=s=>S.find(x=>x[2].test(s))||S[0],SAY={'추진위원회 구성':'추진위원회','건축심의 및 통합심의':'건축심의','사업시행계획인가':'사업시행인가','관리처분계획':'관리처분인가','정비계획 수립 및 정비구역 지정':'구역 지정'};
 const say=s=>SAY[s]||s;
 $('leg').innerHTML=S.map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('');
-let M,Z=[],LY=[];
+let M,Z=[],LY=[],GU='',shown=40;const LV=()=>Z.map((z,i)=>[z,i]).filter(([z])=>!GU||z.gu===GU);
 function show(i,fly){
   const z=Z[i],c=cls(z.s)[1];
-  $('card').innerHTML=`<div class="zc" style="border-color:${c}"><h2>${esc(z.n)} ${esc(z.k)}</h2><dl><dt>진행 단계</dt><dd>${esc(say(z.s))}</dd>${z.a?`<dt>구역 면적</dt><dd>${z.a.toLocaleString()}㎡ (약 ${Math.round(z.a/3.3058).toLocaleString()}평)</dd>`:''}${z.h?`<dt>세대수</dt><dd>${z.h.toLocaleString()}세대</dd>`:''}${z.c?`<dt>시공사</dt><dd>${esc(z.c)}</dd>`:''}${z.l?`<dt>위치</dt><dd>${esc(z.l)}</dd>`:''}${z.src?`<dt>테두리</dt><dd>${esc(z.src)}</dd>`:''}</dl>${z.g?`<a class="go" href="gosi.html?gu=${encodeURIComponent(z.gu)}&zone=${encodeURIComponent(z.g)}">이 구역 고시·공고 ${z.gn}건 보기 ›</a>`:''}</div>`;
+  $('card').innerHTML=`<div class="zc" style="border-color:${c}"><h2>${esc(z.n)} ${esc(z.k)}</h2><dl>${z.gu?`<dt>구</dt><dd>${esc(z.gu)}</dd>`:''}<dt>진행 단계</dt><dd>${esc(say(z.s))}</dd>${z.a?`<dt>구역 면적</dt><dd>${z.a.toLocaleString()}㎡ (약 ${Math.round(z.a/3.3058).toLocaleString()}평)</dd>`:''}${z.h?`<dt>세대수</dt><dd>${z.h.toLocaleString()}세대</dd>`:''}${z.c?`<dt>시공사</dt><dd>${esc(z.c)}</dd>`:''}${z.l?`<dt>위치</dt><dd>${esc(z.l)}</dd>`:''}${z.src?`<dt>테두리</dt><dd>${esc(z.src)}</dd>`:''}</dl>${z.g?`<a class="go" href="gosi.html?gu=${encodeURIComponent(z.gu)}&zone=${encodeURIComponent(z.g)}">이 구역 고시·공고 ${z.gn}건 보기 ›</a>`:''}</div>`;
   LY.forEach(l=>l.p.setStyle({weight:l.i===i?5:3,fillOpacity:l.i===i?.38:.2}));
   const l=LY.find(l=>l.i===i);if(l&&fly){M.fitBounds(l.p.getBounds(),{padding:[60,60],maxZoom:17});$('map').scrollIntoView({block:'center',behavior:'smooth'})}else if(fly)$('card').scrollIntoView({block:'center',behavior:'smooth'});
 }
-$('list').onclick=e=>{const b=e.target.closest('.zi');if(b)show(+b.dataset.i,1)};
+$('list').onclick=e=>{if(e.target.closest('.more')){shown+=60;return list()}const b=e.target.closest('.zi');if(b)show(+b.dataset.i,1)};
+$('find').oninput=()=>{shown=40;list()};
+function list(){const q=$('find').value.replace(/\s/g,''),A=LV().filter(([z])=>!q||(z.n+z.k).replace(/\s/g,'').includes(q));
+  $('list').innerHTML=A.slice(0,shown).map(([z,i])=>`<button type="button" class="zi" data-i="${i}"><i style="background:${cls(z.s)[1]}"></i><b>${esc(z.n)} ${esc(z.k)}</b>${z.p?'':'<em>위치 준비 중</em>'}<span>${esc(say(z.s))}</span></button>`).join('')+(A.length>shown?`<button type="button" class="more">더 보기 (${A.length-shown}곳 남음)</button>`:'')||'<p class="empty">찾는 구역이 없어요</p>'}
+function pick(gu,fit){GU=gu;shown=40;const A=LV(),on=A.filter(([z])=>z.p),nm=gu||'부산';
+  $('h1').innerHTML=`${esc(nm)} 재개발·재건축<br>어디까지 왔대?`;$('lh').textContent=`${nm} ${A.length}곳`;$('src').textContent=`부산시 자료 ${dot(D.day)} 기준 · ${A.length}곳 가운데 ${on.length}곳을 지도에 그렸어요`;
+  document.querySelectorAll('#gus button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===gu));document.querySelector('#gus [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'});list();
+  if(M&&fit&&on.length){const s=new Set(on.map(v=>v[1]));M.fitBounds(L.featureGroup(LY.filter(l=>s.has(l.i)).map(l=>l.p)).getBounds(),{padding:[30,30]})}}
+$('gus').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('card').innerHTML='';pick(b.dataset.g,1);history.replaceState(null,'',b.dataset.g?'?gu='+encodeURIComponent(b.dataset.g):location.pathname)};
+let D;
 fetch('zones.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
-  Z=d.items;const on=Z.filter(z=>z.p).length;
-  $('lh').textContent=`동래구 ${Z.length}곳`;$('src').textContent=`부산시 자료 ${dot(d.day)} 기준 · ${Z.length}곳 가운데 ${on}곳을 지도에 그렸어요`;$('asof').textContent='마지막 확인 '+dot(d.day);
-  $('list').innerHTML=Z.map((z,i)=>`<button type="button" class="zi" data-i="${i}"><i style="background:${cls(z.s)[1]}"></i><b>${esc(z.n)} ${esc(z.k)}</b>${z.p?'':'<em>위치 준비 중</em>'}<span>${esc(say(z.s))}</span></button>`).join('');
-  if(!window.L){$('map').innerHTML='<p class="empty">지도를 불러오지 못했어요. 아래 목록을 봐 주세요.</p>';return}
-  M=L.map('map',{scrollWheelZoom:false});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(M);
-  Z.forEach((z,i)=>{if(!z.p)return;const c=cls(z.s)[1],p=L.polygon(z.o?[z.p,...z.o]:z.p,{color:c,weight:3,fillColor:c,fillOpacity:.2}).addTo(M).on('click',()=>show(i));
-    L.marker(z.at||p.getBounds().getCenter(),{keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="zl"><b style="background:${c}">${esc(z.n)}</b><span>${esc(say(z.s))}</span></div>`})}).addTo(M).on('click',()=>show(i));LY.push({i,p})});
-  const far=()=>$('map').classList.toggle('far',M.getZoom()<15);M.on('zoomend',far);
-  M.fitBounds(L.featureGroup(LY.map(l=>l.p)).getBounds(),{padding:[30,30]});far();
-  const q=new URLSearchParams(location.search).get('zone');const i=Z.findIndex(z=>z.n===q);if(i>=0)show(i,1);
+  D=d;Z=d.items;$('asof').textContent='마지막 확인 '+dot(d.day);
+  const n={};Z.forEach(z=>{if(z.gu)n[z.gu]=(n[z.gu]||0)+1});
+  $('gus').innerHTML=[['','부산 전체',Z.length],...Object.keys(n).sort((a,b)=>(b==='동래구')-(a==='동래구')||a.localeCompare(b,'ko')).map(g=>[g,g,n[g]])].map(([g,t,c])=>`<button type="button" data-g="${esc(g)}">${esc(t)}<small>${c}</small></button>`).join('');
+  const Q=new URLSearchParams(location.search),zq=Q.get('zone'),gq=Q.get('gu')||'',g0=n[gq]?gq:'',i=zq?Z.findIndex(z=>z.n===zq&&(!g0||z.gu===g0)):-1;
+  if(!window.L){pick(g0);$('map').innerHTML='<p class="empty">지도를 불러오지 못했어요. 아래 목록을 봐 주세요.</p>';return}
+  M=L.map('map',{scrollWheelZoom:false,zoomSnap:.5});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(M);
+  Z.forEach((z,i)=>{if(!z.p)return;const c=cls(z.s)[1],one=z.o?[z.p,...z.o]:[z.p],p=L.polygon(z.more?[one,...z.more]:one,{color:c,weight:3,fillColor:c,fillOpacity:.2}).addTo(M).on('click',()=>show(i));
+    L.marker(z.at||p.getBounds().getCenter(),{keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="zl" title="${esc(z.n)}"><b style="background:${c}">${esc(z.n.replace(/\(.*/,''))}</b><span>${esc(say(z.s))}</span></div>`})}).addTo(M).on('click',()=>show(i));LY.push({i,p})});
+  const far=()=>{const v=M.getZoom();$('map').classList.toggle('far',v<15);$('map').classList.toggle('dots',v<13)};M.on('zoomend',far);
+  pick(g0,1);far();if(i>=0)show(i,1);
 }).catch(()=>{$('list').innerHTML='<p class="empty">구역을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>'});
 });
 </script>
